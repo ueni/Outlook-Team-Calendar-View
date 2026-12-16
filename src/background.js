@@ -152,6 +152,21 @@ async function handle(msg, sender) {
   }
 }
 
+// After install/update, Outlook tabs that are already open still run the old content script,
+// which has lost its connection to the extension. Attach the new one so no page reload is needed.
+chrome.runtime.onInstalled.addListener(async () => {
+  const tabs = await chrome.tabs.query({ url: OUTLOOK_URLS }).catch(() => []);
+  for (const tab of tabs) {
+    const target = { tabId: tab.id };
+    try {
+      // MAIN world survives extension reloads; the bridge's own guard skips a second copy.
+      await chrome.scripting.executeScript({ target, files: ['src/content/owa-bridge.js'], world: 'MAIN' });
+      await chrome.scripting.insertCSS({ target, files: ['src/content/outlook.css'] });
+      await chrome.scripting.executeScript({ target, files: ['src/content/outlook.js'] });
+    } catch { /* tab not ready / discarded: the manifest content scripts run on its next load */ }
+  }
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (['owaBridge', 'showSettings', 'openOverlay', 'scrapeCalendarPane'].includes(msg?.type)) return false; // meant for pages/content scripts
   handle(msg, sender).then(

@@ -29,8 +29,8 @@ npm install
 ```
 
 Load the folder as an unpacked extension (Developer mode → **Load unpacked**). After changing files, click ↻ on the
-extension and reload the Outlook tab. Pages pick up changes on reload, but the service worker and content scripts only
-update after an extension reload.
+extension. Pages pick up changes on reload, but the service worker only after an extension reload. On install/update
+the background attaches the new content script to open Outlook tabs; the orphaned old one removes its UI itself.
 
 ## Scripts
 

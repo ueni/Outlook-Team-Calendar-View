@@ -147,7 +147,8 @@ Use **Show this view** to make it the active view in the chart; **Duplicate** an
 | Problem | Solution |
 |---|---|
 | "No Outlook tab found" / "not ready" | Open Outlook on the web, sign in and reload the tab once (needed after installing or updating the extension). |
-| "The extension was updated – reload it" | Click ↻ on the extension in `chrome://extensions` / `edge://extensions`, then reload the Outlook tab. |
+| "The extension was updated – reload it" | Click ↻ on the extension in `chrome://extensions` / `edge://extensions`. Open Outlook tabs are updated automatically. |
+| "Team view was updated. Reload this page" | Shown in Outlook if the page could not be updated automatically. Click **Reload**. |
 | "n calendar(s) not readable" | Hover the warning to see who. Usually the address is wrong or the person is outside your organisation. |
 | No subjects shown | Outlook only shows subjects if the colleague shares details with you, and private entries never show them. |
 | "Team: …" group missing in the import | Open Outlook's calendar page and expand the group in the left pane, then reopen the import. |

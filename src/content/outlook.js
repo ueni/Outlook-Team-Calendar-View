@@ -2,8 +2,11 @@
 // - relays extension requests to the MAIN-world bridge (owa-bridge.js)
 // - adds a "Team view" button that opens the team chart as an overlay
 (() => {
-  if (window.__teamviewContent) return;
-  window.__teamviewContent = true;
+  // One instance per extension load. After an extension update the old instance is orphaned
+  // ("Extension context invalidated"): it removes its UI and the new instance takes over.
+  const instance = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  window.__teamviewContent = instance; // the newest instance wins
+  const alive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
 
   let seq = 0;
   const pending = new Map();
@@ -50,6 +53,7 @@
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (window.__teamviewContent !== instance) return false;
     if (msg?.type === 'openOverlay') {
       openOverlay(!!msg.settings);
       sendResponse({ ok: true });
@@ -81,6 +85,7 @@
   }
   function toggleOverlay(settings) {
     if (overlay) { overlay.remove(); overlay = null; return; }
+    if (!alive()) { retire(true); return; }
     overlay = document.createElement('div');
     overlay.className = 'tv-overlay';
     overlay.innerHTML = '<div class="tv-overlay-bar"><span>Team calendar</span><button type="button" aria-label="Close team view">✕</button></div>';
@@ -92,21 +97,45 @@
     document.body.appendChild(overlay);
   }
   function ensureButton() {
-    if (!document.body || document.getElementById('tv-launch')) return;
+    if (!document.body) return;
+    const old = document.getElementById('tv-launch');
+    if (old?.dataset.instance === instance) return;
+    old?.remove(); // left behind by an orphaned instance
+    document.querySelector('.tv-overlay')?.remove();
     const b = document.createElement('button');
     b.id = 'tv-launch';
+    b.dataset.instance = instance;
     b.type = 'button';
     b.textContent = 'Team view';
     b.title = 'Show compressed team calendar (absences)';
     b.addEventListener('click', () => toggleOverlay());
     document.body.appendChild(b);
   }
+  /** Orphaned after an extension update: remove own UI, optionally tell the user. */
+  let timer;
+  function retire(notify) {
+    clearInterval(timer);
+    const b = document.getElementById('tv-launch');
+    if (b?.dataset.instance === instance) b.remove();
+    if (overlay) { overlay.remove(); overlay = null; }
+    if (!notify || document.getElementById('tv-reload-hint')) return;
+    const n = document.createElement('div');
+    n.id = 'tv-reload-hint';
+    n.className = 'tv-reload-hint';
+    n.innerHTML = '<span>Team view was updated. Reload this page to use it.</span><button type="button">Reload</button><button type="button" aria-label="Dismiss">✕</button>';
+    const [reload, dismiss] = n.querySelectorAll('button');
+    reload.addEventListener('click', () => location.reload());
+    dismiss.addEventListener('click', () => n.remove());
+    document.body.appendChild(n);
+  }
   function syncButton() {
+    if (window.__teamviewContent !== instance) { retire(false); return; } // a newer instance took over
+    if (!alive()) { retire(false); return; }
     ensureButton();
     const b = document.getElementById('tv-launch');
     if (b) b.hidden = !/\/calendar/i.test(location.pathname);
   }
-  setInterval(syncButton, 1000);
+  timer = setInterval(syncButton, 1000);
   syncButton();
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay) toggleOverlay(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay && window.__teamviewContent === instance) toggleOverlay(); });
 })();

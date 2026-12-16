@@ -55,7 +55,8 @@ Microsoft changes them, `src/providers/owa.js` and `scrapeCalendarPane` in `src/
   data is held in memory while the view is open.
 - **No telemetry, no third-party servers, no remote code.** The Fluent UI library is bundled locally
   (`src/vendor/fluent.js`), as Manifest V3 requires.
-- **Minimal permissions**: `storage` plus host access to the three Outlook web domains.
+- **Minimal permissions**: `storage`, `scripting` (to attach the updated script to Outlook tabs that are already open
+  after an update, so no reload is needed) and host access to the three Outlook web domains.
 
 ## Calendar weeks
 

@@ -6,7 +6,7 @@
   "author": "Nico Ueberfeldt",
   "description": "Compressed team calendar for Outlook on the web: absences/holidays of many people, grouped, with filter profiles.",
   "minimum_chrome_version": "116",
-  "permissions": ["storage"],
+  "permissions": ["storage", "scripting"],
   "host_permissions": [
     "https://outlook.office.com/*",
     "https://outlook.office365.com/*",
