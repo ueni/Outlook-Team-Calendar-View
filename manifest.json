@@ -3,6 +3,7 @@
   "name": "Outlook Team Calendar View",
   "short_name": "Team View",
   "version": "0.1.0",
+  "author": "Nico Ueberfeldt",
   "description": "Compressed team calendar for Outlook on the web: absences/holidays of many people, grouped, with filter profiles.",
   "minimum_chrome_version": "116",
   "permissions": ["storage"],

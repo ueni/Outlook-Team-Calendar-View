@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Outlook Team Calendar View</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b88d8"/>
+      <stop offset="1" stop-color="#0b4f94"/>
+    </linearGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1fc8a5"/>
+      <stop offset="1" stop-color="#00977a"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#002850" flood-opacity=".35"/>
+    </filter>
+  </defs>
+  <!-- tile -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
+  <!-- calendar sheet -->
+  <g filter="url(#sh)">
+    <rect x="18" y="26" width="84" height="80" rx="11" fill="#fff"/>
+  </g>
+  <path d="M18 37a11 11 0 0 1 11-11h62a11 11 0 0 1 11 11v5H18z" fill="#dbeafa"/>
+  <rect x="35" y="18" width="7" height="16" rx="3.5" fill="#fff"/>
+  <rect x="78" y="18" width="7" height="16" rx="3.5" fill="#fff"/>
+  <rect x="35" y="27" width="7" height="7" rx="3.5" fill="#0f6cbd"/>
+  <rect x="78" y="27" width="7" height="7" rx="3.5" fill="#0f6cbd"/>
+  <!-- week columns -->
+  <path d="M46 46v56M74 46v56" stroke="#e3ecf6" stroke-width="2"/>
+  <!-- compressed absence bars -->
+  <rect x="25" y="51" width="44" height="10" rx="5" fill="#257de0"/>
+  <rect x="47" y="66" width="46" height="10" rx="5" fill="#00b894"/>
+  <rect x="25" y="81" width="26" height="10" rx="5" fill="#f47230"/>
+  <rect x="57" y="81" width="20" height="10" rx="5" fill="#257de0"/>
+  <!-- team badge -->
+  <circle cx="98" cy="98" r="24" fill="url(#badge)" stroke="#fff" stroke-width="4"/>
+  <circle cx="91" cy="92" r="5.5" fill="#fff"/>
+  <path d="M80.5 108c.8-6.2 5-10 10.5-10s9.7 3.8 10.5 10z" fill="#fff"/>
+  <circle cx="106" cy="94" r="4.5" fill="#fff" opacity=".9"/>
+  <path d="M103.5 99.4c4.8-.6 9.2 2.4 10 8.6h-9.2c-.2-3.3-.5-5.9-.8-8.6z" fill="#fff" opacity=".9"/>
+</svg>

@@ -269,7 +269,7 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
       const list = $('#tSuggest');
       if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.s-suggest-item:not([disabled])')?.click(); }
       if (e.key === 'ArrowDown') { e.preventDefault(); list.querySelector('.s-suggest-item:not([disabled])')?.focus(); }
-      if (e.key === 'Escape') { list.hidden = true; $('#tSuggestWrap').classList.remove('suggest-open'); }
+      if (e.key === 'Escape' && !list.hidden) { e.stopPropagation(); list.hidden = true; $('#tSuggestWrap').classList.remove('suggest-open'); }
     });
     $('#tSuggest').addEventListener('click', (e) => {
       const b = e.target.closest('.s-suggest-item');

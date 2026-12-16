@@ -1,86 +1,117 @@
-# Outlook Team Calendar View (Edge / Chrome / Chromium extension)
+<p align="center">
+  <img src="doc/images/logo.png" width="128" height="128" alt="Outlook Team Calendar View logo">
+</p>
 
-Compressed team calendar for **Outlook on the web**: absences/holidays (and optionally
-busy / working elsewhere / tentative) of many people on one chart, grouped by your own
-group definitions, with switchable **filter profiles**.
+<h1 align="center">Outlook Team Calendar View</h1>
 
-- **No app registration needed**: data comes from your logged-in Outlook web session,
-  through the same availability service the Outlook scheduling assistant uses.
-- Rows = people, grouped; columns = days or weeks; consecutive absence days merge into one bar (`5d`, `2w`).
-- Group header row = heat strip of how many members are absent per day/week; ▲ marks days where fewer
-  than the group's *minimum available* are present.
-- Filter profiles: groups, entry types, minimum length, subject include/exclude keywords,
-  working-day hours (half-day detection), days/weeks, range, weekends, "only people with entries".
-- Readability: month lines, alternating week bands, zebra rows, week numbers (KW) and a today marker.
-- Weeks follow **your Outlook settings** (first day of week, week numbering rule, work days), read automatically
-  from Outlook, or set manually under Settings → General.
-- Real-time quick filter (people, groups or entry subjects, with highlight), status chips with counts,
-  group selection in the main view.
-- Fluent 2 UI (Fluent UI Web Components, the design system Outlook uses), light / dark / auto theme.
-- Density S/M/L, table view, CSV export, config import/export (share groups with colleagues).
-- "Team view" button inside Outlook's calendar (overlay), or open it as a full tab from the toolbar icon.
-- **Team bar** above the chart: one click shows/hides a team, double-click (or Alt+click) shows only that team,
-  *Show all* brings everything back. Only the shown teams' calendars are fetched; showing a team again within the
-  same period is instant (already loaded). The choice is saved in the current view.
-- **Settings as a panel inside the view** (also inside the Outlook overlay) – no extra tabs:
-  - *Teams*: pick a team, add people by typing a name (company directory search) or pasting addresses, remove with ×,
-    minimum staffing. **Import from Outlook**: choose calendar groups from Outlook's left pane (e.g. `Team: WEBER Johann`),
-    entries are merged/de-duplicated, pick people, add to a new or existing team. Missing email addresses are
-    resolved via Outlook's directory lookup (`FindPeople`).
-  - *Views* (saved filters): teams, entry types, entry rules, layout; rarely used options under *Advanced*.
-  - *General*: data source with live connection check, calendar weeks, theme. *Backup*: export/import/reset.
-- **Opening never spawns extra tabs**: the toolbar button switches to your Outlook tab and opens the overlay there;
-  without Outlook it focuses an existing team-view tab and only opens one if none exists.
+<p align="center">
+  <b>Who is away when? See the absences of your whole team, or of several teams, on one compact chart, right inside Outlook on the web.</b>
+</p>
 
-## Install (developer mode)
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0f6cbd">
+  <img alt="Manifest V3" src="https://img.shields.io/badge/manifest-v3-0f6cbd">
+  <img alt="Edge · Chrome · Chromium" src="https://img.shields.io/badge/Edge%20%C2%B7%20Chrome%20%C2%B7%20Chromium-116%2B-00b894">
+  <img alt="Created with AI" src="https://img.shields.io/badge/created%20with-AI-f47230">
+</p>
 
-1. `edge://extensions` or `chrome://extensions` → enable **Developer mode**.
-2. **Load unpacked** → select this folder.
-3. Open Outlook on the web (`https://outlook.office.com/calendar`), sign in, **reload the tab once**.
-4. Extension icon → **Settings** → *General*: choose **Outlook on the web** (the connection is checked right there).
-5. *Teams* → **Import from Outlook** to take over your calendar groups, or add people by name.
-6. Adjust minimum staffing per team and the views.
+<p align="center">
+  <img src="doc/images/main-view.png" alt="Team calendar: three teams, three months, absences as bars, staffing heat strip per team">
+</p>
 
-The extension starts with **demo data** so you can try it without an account.
+---
 
-## What can be seen
+## Why?
 
-Exactly what Outlook's scheduling assistant shows you: free/busy and out-of-office for everyone in
-your organization; subjects only where colleagues share calendar details with you. Private
-entries never show subjects. The extension stores only your configuration (people, groups,
-profiles) in `chrome.storage.local`. Calendar data stays in memory, and the captured Outlook
-session headers stay inside the Outlook page.
+Outlook shows one calendar at a time, or a handful side by side, hour by hour. To plan holidays, cover shifts
+or a release date, you need the opposite: **many people, many weeks, at a glance**.
 
-## How it works
+Outlook Team Calendar View turns the calendars you can already see in Outlook into a **compressed absence chart**:
 
-| File | Role |
+- 👥 **Teams as you define them.** Group people your way, or take over calendar groups straight from Outlook.
+- 📅 **Weeks to months on one screen.** Rows are people, columns are days or weeks, and absences merge into bars (`5d`, `2w`).
+- 🚦 **Staffing at a glance.** A heat strip per team shows how many members are away; **▲** marks days below your minimum staffing.
+- ⚡ **Fast and focused.** One click shows or hides a team; only the teams you show are loaded.
+- 🔍 **Real-time filter.** Type a name, team or subject; entry-type chips with counts.
+- 🎛️ **Saved views.** For example "Holidays", "All availability" or "Dev team by week", each with its own filters.
+- 🌗 **Feels like Outlook.** Fluent 2 design, light and dark mode, and calendar weeks taken from *your* Outlook settings.
+- 🔒 **No admin, no app registration.** It uses your signed-in Outlook web session and talks only to Outlook itself.
+
+## Quick start
+
+### 1. Install (2 minutes)
+
+1. Download or clone this repository.
+2. Open `edge://extensions` or `chrome://extensions`, then switch on **Developer mode**.
+3. Click **Load unpacked** and select the repository folder.
+4. Open [Outlook on the web](https://outlook.office.com/calendar), sign in, and **reload the tab once**.
+
+> The extension starts with **demo data**, so you can look around before connecting anything.
+
+### 2. Open the team view
+
+Click the **Team view** button in Outlook's calendar, or the extension icon → **Open team view**.
+It opens as an overlay in your Outlook tab, with no extra browser tabs.
+
+<p align="center"><img src="doc/images/popup.png" alt="Toolbar popup" width="250"></p>
+
+### 3. Connect Outlook and add your team
+
+⚙️ **Settings** → **General** → choose **Outlook on the web**. The connection is checked right away.
+
+Then go to **Teams** → **Import from Outlook**: pick the calendar groups from Outlook's left pane, untick anyone
+you don't need, and add them to a new or existing team. Duplicates are merged automatically.
+
+<p align="center"><img src="doc/images/settings-import.png" alt="Import calendar groups from Outlook in three steps"></p>
+
+You can also add people one by one: type a name, and the company directory is searched as you type.
+
+### 4. Read the chart
+
+<p align="center"><img src="doc/images/tooltip.png" alt="Tooltip on a team day below minimum staffing"></p>
+
+- **Bars** are entries: blue *out of office*, orange *busy*, green *working elsewhere*, yellow *tentative*.
+- The **team row** counts how many people are away per day, darker meaning more. A red **▲** means fewer people than
+  the team's *minimum available*.
+- Hover anything for details. Use the **Teams** row to show or hide teams with one click (double-click: only this team).
+
+<p align="center"><img src="doc/images/team-bar.png" alt="Team bar: Quality Assurance hidden"></p>
+
+➡️ The **[user guide](doc/user-guide.md)** covers every feature in detail.
+
+## More pictures
+
+| Weeks, 6 months | Dark mode |
 |---|---|
-| `src/content/owa-bridge.js` | MAIN-world script in the Outlook page: remembers the auth headers Outlook sends to `/owa/service.svc`, runs availability calls on request |
-| `src/content/outlook.js` | isolated content script: relays messages, adds the *Team view* button + overlay |
-| `src/background.js` | finds the Outlook tab, splits requests (≤ 42 days, ≤ 20 people per call), demo provider |
-| `src/providers/owa.js` | `GetUserAvailabilityInternal` (body wrapped as `{request: …}`), `GetCalendarFolders`, `FindPeople`; parsing + merging |
-| `src/teamview/settings.js` | settings drawer (teams, import, views, general, backup) |
-| `src/options/` | forwards the browser's "Extension options" entry to the settings drawer |
-| `src/lib/engine.js` | pure logic: filters, per-day aggregation, columns, merged runs, group aggregates |
-| `src/teamview/` | chart UI + settings · `src/popup/` toolbar popup |
+| <img src="doc/images/weeks-6-months.png" alt="Weekly columns over six months"> | <img src="doc/images/dark-mode.png" alt="Dark mode"> |
+| **Teams settings** | **Saved views** |
+| <img src="doc/images/settings-teams.png" alt="Teams settings with directory search"> | <img src="doc/images/settings-views.png" alt="View settings"> |
 
-Verified against Outlook on the web (`outlook.cloud.microsoft`, Dec 2026): availability, calendar folders,
-people lookup and the calendar-pane DOM (`li[aria-label=<group>] [role=option]`). These are internal Outlook
-interfaces; if Microsoft changes them, `src/providers/owa.js` / `scrapeCalendarPane` in `src/content/outlook.js` are the places to adapt.
+## Privacy
 
-## Build
+The extension sees **exactly what Outlook already shows you**: free/busy and out-of-office for colleagues in your
+organisation, and subjects only where people share details with you. Private entries never show a subject.
 
-`src/vendor/fluent.js` is a committed, locally bundled copy of Fluent UI Web Components + tokens
-(MV3 extensions must not load remote code). Rebuild it after updating the packages: `npm run build:vendor`.
+- Calendar data is kept in memory only. Your configuration (teams, people, views) stays in the browser's local extension storage.
+- Your Outlook sign-in is never stored or sent anywhere; requests are made from inside your own Outlook tab.
+- It sends no telemetry and loads no remote code.
 
-## Tests
+Details: [how it works](doc/how-it-works.md).
 
-```bash
-npm install
-npm test            # unit tests (node --test) + e2e in installed Chromium (puppeteer-core)
-HEADFUL=1 npm run test:e2e   # watch it
-CHROME_PATH=/usr/bin/microsoft-edge npm run test:e2e
-```
+## Documentation
 
-The e2e test loads the unpacked extension, checks the chart, the settings and the full Outlook-session path
-against a mocked `outlook.office.com`. Screenshots land in `test-output/`.
+| | |
+|---|---|
+| 📘 [User guide](doc/user-guide.md) | Chart, team bar, filters, views, settings, backup |
+| ⚙️ [How it works](doc/how-it-works.md) | Architecture, Outlook interfaces, privacy and security |
+| 🛠️ [Development](doc/development.md) | Project layout, build, tests, screenshots, icons |
+
+## Author & license
+
+Created by **Nico Ueberfeldt**. Released under the [MIT License](LICENSE).
+
+> 🤖 **Created with AI.** This extension, including its code, tests, logo and documentation, was built with the help of
+> an AI assistant (Claude by Anthropic), directed, reviewed and tested by the author.
+
+*Outlook and Microsoft 365 are trademarks of Microsoft Corporation. This is an independent project and is not
+affiliated with, endorsed by or supported by Microsoft.*

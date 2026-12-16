@@ -1,0 +1,116 @@
+// Takes the documentation screenshots (doc/images/*.png) with demo data only – no real calendars or names.
+//   CHROMIUM=/path/to/chrome npm run screenshots
+import { createRequire } from 'node:module';
+import { rmSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
+const OUT = `${ROOT}/doc/images`;
+const puppeteer = createRequire(import.meta.url)('puppeteer-core');
+const profile = mkdtempSync(join(tmpdir(), 'tv-shots-'));
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROMIUM || '/snap/bin/chromium', headless: true, pipe: true,
+  userDataDir: profile, enableExtensions: [ROOT], args: ['--lang=en-US', '--force-color-profile=srgb'],
+  defaultViewport: { width: 1440, height: 820 },
+});
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+try {
+  const sw = await browser.waitForTarget((t) => t.type() === 'service_worker' && t.url().startsWith('chrome-extension://'));
+  const base = `chrome-extension://${new URL(sw.url()).host}`;
+  const page = await browser.newPage();
+  const idle = () => page.waitForFunction(() => !document.body.dataset.busy && document.querySelector('.tv-bar'), { timeout: 20000 });
+  const shot = async (name, clip) => { await sleep(350); await page.screenshot({ path: `${OUT}/${name}.png`, clip, captureBeyondViewport: false }); console.log('wrote', name); };
+
+  await page.goto(`${base}/src/teamview/teamview.html`);
+  await idle();
+  await shot('main-view');
+
+  // tooltip on a day below minimum staffing
+  const cell = await page.$('.tv-row.group .tv-heatcell.below') || await page.$('.tv-row.group .tv-heatcell');
+  const box = await cell.boundingBox();
+  await page.mouse.move(box.x + box.width / 2 - 2, box.y + box.height / 2);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForSelector('#tooltip:not([hidden])');
+  await sleep(200);
+  const tb = await page.$eval('#tooltip', (t) => { const r = t.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  const y0 = Math.max(0, Math.min(box.y, tb.y) - 150);
+  await shot('tooltip', { x: 0, y: y0, width: Math.min(1440, Math.max(box.x + box.width, tb.x + tb.w) + 60), height: Math.max(box.y + box.height, tb.y + tb.h) - y0 + 50 });
+  await page.mouse.move(5, 5);
+
+  // team bar: hide one team
+  await page.click('#teams .team-chip:nth-child(2)'); await idle();
+  await shot('team-bar', { x: 0, y: 0, width: 1440, height: 560 });
+  await page.click('#teamsAll'); await idle();
+
+  // quick filter
+  await page.type('#q', 'Becker'); await sleep(200);
+  await shot('quick-filter', { x: 0, y: 0, width: 1440, height: 420 });
+  await page.click('#clear'); await sleep(200);
+
+  // weeks, 6 months
+  await page.click('[data-gran="week"]'); await idle();
+  await page.click('#range'); await page.waitForSelector('#range fluent-option', { visible: true });
+  await page.evaluate(() => [...document.querySelectorAll('#range fluent-option')].find((o) => o.value === '26').click());
+  await idle();
+  await shot('weeks-6-months');
+
+  // dark
+  await page.evaluate(() => document.querySelector('#theme').click()); // auto -> light
+  await page.evaluate(() => document.querySelector('#theme').click()); // light -> dark
+  await idle();
+  await shot('dark-mode');
+  await page.evaluate(() => document.querySelector('#theme').click()); // dark -> auto
+  await page.click('[data-gran="day"]'); await idle();
+  await page.click('#range'); await page.waitForSelector('#range fluent-option', { visible: true });
+  await page.evaluate(() => [...document.querySelectorAll('#range fluent-option')].find((o) => o.value === '12').click());
+  await idle();
+
+  // settings: teams
+  await page.click('#settings'); await page.waitForSelector('#settingsDrawer.open');
+  await page.type('#tSearch', 'Mara Lindqvist <mara.lindqvist@example.com>');
+  await page.waitForSelector('#tSuggest .s-suggest-item');
+  await shot('settings-teams');
+  await page.keyboard.press('Escape');
+  await page.$eval('#tSearch', (i) => { i.value = ''; });
+
+  // settings: import from Outlook (fictional Outlook calendar groups)
+  await page.evaluate(() => {
+    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
+    const groups = [
+      { name: 'My calendars', entries: [{ name: 'Calendar' }, { name: 'Holidays in Germany' }] },
+      { name: 'Team: Product Platform', entries: ['Sofia Marino', 'Lukas Brenner', 'Amara Okafor', 'Jonas Feld', 'Mei Tanaka', 'Paul Richter'].map((name) => ({ name, email: `${name.toLowerCase().replace(' ', '.')}@example.com` })) },
+      { name: 'People calendars', entries: [{ name: 'Amara Okafor', email: 'amara.okafor@example.com' }, { name: 'Noah Schmid', email: 'noah.schmid@example.com' }] },
+    ];
+    chrome.runtime.sendMessage = (m) => (m?.type === 'owaCalendarGroups'
+      ? Promise.resolve({ ok: true, result: { groups, onCalendarPage: true, collapsed: [] } }) : orig(m));
+  });
+  await page.click('#tImport');
+  await page.waitForSelector('.s-chip[data-g="Team: Product Platform"]');
+  await page.click('.s-chip[data-g="Team: Product Platform"]');
+  await page.waitForSelector('.s-chip[data-g="People calendars"]');
+  await page.click('.s-chip[data-g="People calendars"]');
+  await page.waitForSelector('input[data-k]');
+  await page.click('input[data-k="paul richter"]');
+  await shot('settings-import');
+  await page.click('#iBack');
+
+  // settings: views + general
+  await page.click('.s-nav [data-section="views"]'); await page.waitForSelector('#vName');
+  await shot('settings-views');
+  await page.click('.s-nav [data-section="general"]'); await page.waitForSelector('#gTheme');
+  await shot('settings-general');
+  await page.click('#sClose');
+
+  // toolbar popup
+  await page.setViewport({ width: 250, height: 200 });
+  await page.goto(`${base}/src/popup/popup.html`);
+  await sleep(500);
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewport({ width: 250, height: h });
+  await shot('popup');
+} finally {
+  await browser.close();
+  rmSync(profile, { recursive: true, force: true });
+}
