@@ -26,7 +26,8 @@ const state = {
   view: 'chart',
   query: '',
   collapsed: new Set(JSON.parse(localStorage.getItem('tv-collapsed') || '[]')),
-  cache: { key: null, entries: [], errors: [] },
+  // Entries per range; people are fetched on demand, so showing a team again is instant.
+  cache: { base: null, loaded: new Set(), entries: [], errors: [] },
   model: null,
 };
 
@@ -59,11 +60,19 @@ async function persistProfile(patch) {
   await persist();
 }
 
-/** Everyone in any group is loaded once; groups/filters then only change the display. */
+/** Teams shown in the chart (profile.groupIds; empty = all). */
+function visibleGroups() {
+  const ids = profile().groupIds || [];
+  const all = state.config.groups;
+  const shown = all.filter((g) => ids.includes(g.id));
+  return shown.length ? shown : all;
+}
+/** Only members of the shown teams are loaded – hiding a team speeds up loading. */
 function loadPersons() {
-  const ids = new Set(state.config.groups.flatMap((g) => g.memberIds));
+  const ids = new Set(visibleGroups().flatMap((g) => g.memberIds));
   return state.config.persons.filter((x) => ids.has(x.id));
 }
+const personKey = (p) => `${p.id}|${p.email.toLowerCase()}`;
 
 // ---- data ------------------------------------------------------------------
 async function send(msg) {
@@ -79,18 +88,25 @@ async function send(msg) {
 async function loadData(force = false) {
   const { start, end } = range();
   const persons = loadPersons();
-  const key = `${state.config.source.type}|${+start}|${+end}|${persons.map((p) => p.email).join(',')}`;
-  if (!force && state.cache.key === key) return;
-  setStatus('<fluent-spinner size="tiny"></fluent-spinner> Loading calendars…');
+  const base = `${state.config.source.type}|${+start}|${+end}`;
+  if (force || state.cache.base !== base || state.cache.fatal) state.cache = { base, loaded: new Set(), entries: [], errors: [] };
+  const missing = persons.filter((p) => !state.cache.loaded.has(personKey(p)));
+  if (!missing.length) return;
+  setStatus(`<fluent-spinner size="tiny"></fluent-spinner> Loading ${missing.length} calendar${missing.length === 1 ? '' : 's'}…`);
+  const cache = state.cache;
   try {
     const r = await send({
       type: 'fetchSchedule', source: state.config.source,
-      persons: persons.map(({ id, name, email }) => ({ id, name, email })),
+      persons: missing.map(({ id, name, email }) => ({ id, name, email })),
       start: +start, end: +end,
     });
-    state.cache = { key, entries: r.entries, errors: r.errors || [], at: new Date() };
+    if (state.cache !== cache) return; // range changed meanwhile
+    missing.forEach((p) => cache.loaded.add(personKey(p)));
+    cache.entries = cache.entries.concat(r.entries);
+    cache.errors = cache.errors.concat(r.errors || []);
+    cache.at = new Date();
   } catch (e) {
-    state.cache = { key: null, entries: [], errors: [], fatal: e.message };
+    if (state.cache === cache) state.cache = { base: null, loaded: new Set(), entries: [], errors: [], fatal: e.message };
   }
 }
 
@@ -126,7 +142,7 @@ const dropdownValues = (dd) => [...dd.querySelectorAll('fluent-option')].filter(
 function syncToolbar() {
   const p = profile();
   fillDropdown($('#profile'), state.config.profiles.map((x) => ({ value: x.id, label: x.name })), [p.id]);
-  fillDropdown($('#groups'), state.config.groups.map((g) => ({ value: g.id, label: `${g.name} (${g.memberIds.length})` })), p.groupIds || []);
+  renderTeamChips();
   const rangeItems = [[2, '2 weeks'], [4, '4 weeks'], [8, '8 weeks'], [12, '3 months'], [26, '6 months'], [52, '12 months']];
   if (!rangeItems.some(([v]) => v === p.rangeWeeks)) rangeItems.push([p.rangeWeeks, `${p.rangeWeeks} weeks`]);
   fillDropdown($('#range'), rangeItems.map(([v, l]) => ({ value: String(v), label: l })), [String(p.rangeWeeks)]);
@@ -142,7 +158,7 @@ function syncToolbar() {
   $('#theme').title = `Theme: ${th}`;
   $('#theme').innerHTML = `<span data-icon="${th === 'light' ? 'sun' : th === 'dark' ? 'moon' : 'auto'}"></span>`;
   injectIcons($('#theme'));
-  $('#clear').hidden = !(state.query || (p.groupIds || []).length);
+  $('#clear').hidden = !state.query;
   renderChips();
   renderLegend();
 }
@@ -151,11 +167,31 @@ function statusCounts() {
   const p = profile();
   const { start, end } = range();
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+  const visible = new Set(loadPersons().map((x) => x.id));
   for (const e of state.cache.entries) {
+    if (!visible.has(e.personId)) continue;
     if (e.end <= +start || e.start >= +end) continue;
     if (matchEntry(e, { ...p, statuses: STATUSES })) counts[e.status]++;
   }
   return counts;
+}
+
+function renderTeamChips() {
+  const shown = new Set(visibleGroups().map((g) => g.id));
+  const all = state.config.groups;
+  $('#teams').innerHTML = all.map((g) => `<button type="button" class="team-chip" data-team="${esc(g.id)}" aria-pressed="${shown.has(g.id)}"
+      title="${shown.has(g.id) ? 'Hide' : 'Show'} ${esc(g.name)} · double-click: only this team"><span class="tick">${icons.check}</span>${esc(g.name)}<span class="n">${g.memberIds.length}</span></button>`).join('')
+    || '<span class="team-hint">No teams yet – add them in Settings.</span>';
+  $('#teamsAll').hidden = shown.size === all.length;
+}
+
+/** Show/hide teams; the selection is kept in the current view. */
+async function setTeams(ids) {
+  const all = state.config.groups.map((g) => g.id);
+  const next = all.filter((id) => ids.includes(id));
+  if (!next.length) return; // keep at least one team
+  await persistProfile({ groupIds: next.length === all.length ? [] : next });
+  refresh();
 }
 
 function renderChips() {
@@ -185,12 +221,16 @@ function wireToolbar() {
     await persist();
     refresh();
   });
-  $('#groups').addEventListener('change', async () => {
-    const ids = dropdownValues($('#groups'));
-    if (JSON.stringify(ids) === JSON.stringify(profile().groupIds || [])) return;
-    await persistProfile({ groupIds: ids });
-    refresh();
+  // Teams: click toggles at once, double-click (or Alt+click) shows only that team.
+  $('#teams').addEventListener('click', (e) => {
+    const id = e.target.closest('[data-team]')?.dataset.team;
+    if (!id) return;
+    if (e.altKey || e.detail === 2) { setTeams([id]); return; }
+    if (e.detail > 2) return;
+    const cur = visibleGroups().map((g) => g.id);
+    setTeams(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
   });
+  $('#teamsAll').addEventListener('click', () => setTeams(state.config.groups.map((g) => g.id)));
   $('#range').addEventListener('change', async () => {
     const v = Number(dropdownValues($('#range'))[0]);
     if (!v || v === profile().rangeWeeks) return;
@@ -229,10 +269,9 @@ function wireToolbar() {
   });
   // Real-time quick filter: re-render on every keystroke (no reload, no debounce).
   $('#q').addEventListener('input', () => { state.query = $('#q').value || ''; syncToolbar(); render(); });
-  $('#clear').addEventListener('click', async () => {
+  $('#clear').addEventListener('click', () => {
     state.query = ''; $('#q').value = '';
-    await persistProfile({ groupIds: [] });
-    refresh();
+    syncToolbar(); render();
   });
   $('#refresh').addEventListener('click', () => refresh(true));
   $('#settings').addEventListener('click', () => settings.open());

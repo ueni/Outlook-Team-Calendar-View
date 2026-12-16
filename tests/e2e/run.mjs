@@ -92,19 +92,24 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.tv-row.person').length === 12);
   });
 
-  await step('select groups shown in main view', async () => {
-    await act(page, async () => {
-      await page.click('#groups');
-      await page.waitForSelector('#groups fluent-option', { visible: true });
-      const opts = await page.$$('#groups fluent-option');
-      await opts[0].click();
-      await opts[2].click();
-      await page.keyboard.press('Escape');
-    });
+  await step('team bar: toggle, only-this, show all; hidden teams are not loaded', async () => {
+    const groupRows = () => page.$$eval('.tv-row.group', (x) => x.length);
+    assert.equal(await page.$$eval('#teams .team-chip[aria-pressed="true"]', (x) => x.length), 3);
+    await act(page, () => page.click('#teams .team-chip:nth-child(2)'));          // hide QA
     await page.waitForFunction(() => document.querySelectorAll('.tv-row.group').length === 2);
-    await page.screenshot({ path: `${OUT}/teamview-groups.png` });
-    await act(page, () => page.click('#clear'));
+    await page.screenshot({ path: `${OUT}/teamview-teams.png` });
+    await act(page, () => page.click('#teams .team-chip:nth-child(3)', { count: 2 })); // only PM
+    await page.waitForFunction(() => document.querySelectorAll('.tv-row.group').length === 1);
+    assert.match(await page.$eval('.tv-row.group', (x) => x.textContent), /Project Management/);
+    // clicking the last shown team does not empty the chart
+    await act(page, () => page.click('#teams .team-chip:nth-child(3)'));
+    assert.equal(await groupRows(), 1);
+    // reload only fetches the visible team
+    await act(page, () => page.click('#refresh'));
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.tv-row.person').length), 3);
+    await act(page, () => page.click('#teamsAll'));
     await page.waitForFunction(() => document.querySelectorAll('.tv-row.group').length === 3);
+    assert.equal(await page.$eval('#teamsAll', (x) => x.hidden), true);
   });
 
   await step('status chips + week granularity + range + collapse', async () => {

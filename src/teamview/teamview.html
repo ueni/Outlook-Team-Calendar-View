@@ -14,9 +14,6 @@
     <fluent-dropdown id="profile" size="small" aria-label="Filter profile" title="Filter profile">
       <fluent-listbox></fluent-listbox>
     </fluent-dropdown>
-    <fluent-dropdown id="groups" size="small" multiple placeholder="All groups" aria-label="Groups shown" title="Groups shown">
-      <fluent-listbox></fluent-listbox>
-    </fluent-dropdown>
 
     <span class="bar-sep" aria-hidden="true"></span>
 
@@ -62,6 +59,13 @@
     <fluent-button id="theme" size="small" appearance="subtle" icon-only aria-label="Theme" title="Theme: auto"><span data-icon="auto"></span></fluent-button>
     <fluent-button id="settings" size="small" appearance="subtle" icon-only aria-label="Settings" title="People, groups, profiles, data source"><span data-icon="settings"></span></fluent-button>
   </header>
+
+  <div class="team-bar" role="group" aria-label="Teams shown">
+    <span class="team-bar-label"><span data-icon="people"></span>Teams</span>
+    <div class="team-chips" id="teams"></div>
+    <button type="button" class="team-all" id="teamsAll" hidden>Show all</button>
+    <span class="team-hint">Click to show/hide · double-click: only this team</span>
+  </div>
 
   <div class="filter-bar" role="search">
     <fluent-text-input id="q" size="small" control-size="small" type="search" placeholder="Filter people, groups or subjects…" aria-label="Quick filter">

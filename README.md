@@ -19,6 +19,9 @@ group definitions, with switchable **filter profiles**.
 - Fluent 2 UI (Fluent UI Web Components, the design system Outlook uses), light / dark / auto theme.
 - Density S/M/L, table view, CSV export, config import/export (share groups with colleagues).
 - "Team view" button inside Outlook's calendar (overlay), or open it as a full tab from the toolbar icon.
+- **Team bar** above the chart: one click shows/hides a team, double-click (or Alt+click) shows only that team,
+  *Show all* brings everything back. Only the shown teams' calendars are fetched; showing a team again within the
+  same period is instant (already loaded). The choice is saved in the current view.
 - **Settings as a panel inside the view** (also inside the Outlook overlay) – no extra tabs:
   - *Teams*: pick a team, add people by typing a name (company directory search) or pasting addresses, remove with ×,
     minimum staffing. **Import from Outlook**: choose calendar groups from Outlook's left pane (e.g. `Team: WEBER Johann`),
