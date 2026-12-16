@@ -1,0 +1,6 @@
+{
+  "extName": { "message": "Outlook Team Calendar View", "description": "Extension name" },
+  "extShortName": { "message": "Team View" },
+  "extDescription": { "message": "Compressed team calendar for Outlook on the web: absences and holidays of many people, grouped into teams, with saved views." },
+  "actionTitle": { "message": "Team calendar" }
+}

@@ -251,12 +251,12 @@ export function tableRows(config, profile, entries, rangeStart, rangeEnd) {
     .sort((a, b) => a.start - b.start || a.person.name.localeCompare(b.person.name));
 }
 
-export function toCsv(rows) {
+export function toCsv(rows, { header = ['Name', 'Email', 'Status', 'Start', 'End', 'Subject'], status = (s) => STATUS_LABELS[s] || s } = {}) {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [['Name', 'Email', 'Status', 'Start', 'End', 'Subject'].map(esc).join(',')];
+  const lines = [header.map(esc).join(',')];
   for (const r of rows) {
     lines.push([
-      r.person.name, r.person.email, STATUS_LABELS[r.status] || r.status,
+      r.person.name, r.person.email, status(r.status),
       new Date(r.start).toISOString(), new Date(r.end).toISOString(), r.subject || '',
     ].map(esc).join(','));
   }

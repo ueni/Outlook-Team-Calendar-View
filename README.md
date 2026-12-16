@@ -35,6 +35,7 @@ Outlook Team Calendar View turns the calendars you can already see in Outlook in
 - 🔍 **Real-time filter.** Type a name, team or subject; entry-type chips with counts.
 - 🎛️ **Saved views.** For example "Holidays", "All availability" or "Dev team by week", each with its own filters.
 - 🌗 **Feels like Outlook.** Fluent 2 design, light and dark mode, and calendar weeks taken from *your* Outlook settings.
+- 🌍 **English and German.** It follows your browser language, or you pick one in Settings. The German UI uses Outlook's own terms (*Abwesend*, *KW* …).
 - 🔒 **No admin, no app registration.** It uses your signed-in Outlook web session and talks only to Outlook itself.
 
 ## Quick start
@@ -86,6 +87,8 @@ You can also add people one by one: type a name, and the company directory is se
 | <img src="doc/images/weeks-6-months.png" alt="Weekly columns over six months"> | <img src="doc/images/dark-mode.png" alt="Dark mode"> |
 | **Teams settings** | **Saved views** |
 | <img src="doc/images/settings-teams.png" alt="Teams settings with directory search"> | <img src="doc/images/settings-views.png" alt="View settings"> |
+| **Deutsch** | **Language setting** |
+| <img src="doc/images/main-view-de.png" alt="Team calendar in German"> | <img src="doc/images/settings-language-de.png" alt="Language setting"> |
 
 ## Privacy
 

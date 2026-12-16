@@ -1,4 +1,5 @@
 // Configuration model + persistence (chrome.storage.local).
+import { t, LANGS } from './i18n.js';
 
 export const CONFIG_KEY = 'teamviewConfig';
 
@@ -16,7 +17,7 @@ export const DEFAULT_CALENDAR = {
 export function defaultProfile(overrides = {}) {
   return {
     id: uid('prof'),
-    name: 'Holidays / absences',
+    name: t('demo.holidays'),
     groupIds: [],              // empty = all groups
     statuses: ['oof'],
     minHours: 4,               // ignore short blocks
@@ -45,25 +46,25 @@ export function demoConfig() {
   }));
   const groupOf = (t) => persons.filter((_, i) => names[i][1] === t).map((p) => p.id);
   const groups = [
-    { id: uid('g'), name: 'Development', memberIds: groupOf('Dev'), minAvailable: 3 },
-    { id: uid('g'), name: 'Quality Assurance', memberIds: groupOf('QA'), minAvailable: 2 },
-    { id: uid('g'), name: 'Project Management', memberIds: groupOf('PM'), minAvailable: 1 },
+    { id: uid('g'), name: t('demo.dev'), memberIds: groupOf('Dev'), minAvailable: 3 },
+    { id: uid('g'), name: t('demo.qa'), memberIds: groupOf('QA'), minAvailable: 2 },
+    { id: uid('g'), name: t('demo.pm'), memberIds: groupOf('PM'), minAvailable: 1 },
   ];
   const holidays = defaultProfile();
   const all = defaultProfile({
-    name: 'All availability',
+    name: t('demo.all'),
     statuses: ['oof', 'busy', 'workingElsewhere', 'tentative'],
     minHours: 0, rangeWeeks: 4,
   });
   const devWeeks = defaultProfile({
-    name: 'Dev team – quarter by week',
+    name: t('demo.devWeeks'),
     groupIds: [groups[0].id], granularity: 'week', rangeWeeks: 26,
   });
   return {
     version: 1,
     source: { type: 'demo' },
     calendar: { ...DEFAULT_CALENDAR },
-    ui: { theme: 'auto' },
+    ui: { theme: 'auto', lang: 'auto' },
     persons, groups, profiles: [holidays, all, devWeeks], activeProfileId: holidays.id,
   };
 }
@@ -75,7 +76,10 @@ export function normalizeConfig(cfg) {
     version: 1,
     source: { type: cfg.source?.type === 'owa' ? 'owa' : 'demo' },
     calendar: normalizeCalendar(cfg.calendar),
-    ui: { theme: ['light', 'dark', 'auto'].includes(cfg.ui?.theme) ? cfg.ui.theme : 'auto' },
+    ui: {
+      theme: ['light', 'dark', 'auto'].includes(cfg.ui?.theme) ? cfg.ui.theme : 'auto',
+      lang: ['auto', ...LANGS].includes(cfg.ui?.lang) ? cfg.ui.lang : 'auto',
+    },
     persons: Array.isArray(cfg.persons) ? cfg.persons.filter((p) => p && p.email).map((p) => ({
       id: p.id || uid('p'), name: p.name || p.email, email: String(p.email).trim(),
     })) : [],

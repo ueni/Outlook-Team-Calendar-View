@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Outlook Team Calendar View",
-  "short_name": "Team View",
+  "name": "__MSG_extName__",
+  "default_locale": "en",
+  "short_name": "__MSG_extShortName__",
   "version": "0.1.0",
   "author": "Nico Ueberfeldt",
-  "description": "Compressed team calendar for Outlook on the web: absences/holidays of many people, grouped, with filter profiles.",
+  "description": "__MSG_extDescription__",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "scripting"],
   "host_permissions": [
@@ -13,7 +14,7 @@
     "https://outlook.cloud.microsoft/*"
   ],
   "background": { "service_worker": "src/background.js", "type": "module" },
-  "action": { "default_popup": "src/popup/popup.html", "default_title": "Team calendar" },
+  "action": { "default_popup": "src/popup/popup.html", "default_title": "__MSG_actionTitle__" },
   "options_page": "src/options/options.html",
   "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "content_scripts": [

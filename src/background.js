@@ -1,3 +1,5 @@
+import { t, setLang } from './lib/i18n.js';
+import { loadConfig } from './lib/config.js';
 import { demoEntries } from './providers/demo.js';
 import {
   buildAvailabilityRequest, buildCalendarFoldersRequest, buildFindPeopleRequest, dedupe, mergeCalendarGroups,
@@ -13,7 +15,7 @@ const OUTLOOK_HOST = /^https:\/\/(outlook\.office\.com|outlook\.office365\.com|o
 async function findOutlookTab(senderTab) {
   if (senderTab?.id && OUTLOOK_HOST.test(senderTab.url || '')) return senderTab.id;
   const tabs = await chrome.tabs.query({ url: OUTLOOK_URLS });
-  if (!tabs.length) throw new Error('No Outlook tab open. Open Outlook on the web (outlook.office.com) in this browser and sign in.');
+  if (!tabs.length) throw new Error(t('err.noTab'));
   tabs.sort((a, b) => (b.active - a.active) || (b.lastAccessed || 0) - (a.lastAccessed || 0));
   return tabs[0].id;
 }
@@ -23,9 +25,9 @@ async function bridge(tabId, op, args) {
   try {
     res = await chrome.tabs.sendMessage(tabId, { type: 'owaBridge', op, args });
   } catch {
-    throw new Error('The Outlook tab is not ready. Reload the Outlook tab once after installing the extension.');
+    throw new Error(t('err.notReady'));
   }
-  if (!res?.ok) throw new Error(res?.error || 'Outlook bridge error');
+  if (!res?.ok) throw new Error(res?.error || t('err.bridge'));
   return res.result;
 }
 
@@ -113,6 +115,7 @@ async function openTeamView(settings) {
 }
 
 async function handle(msg, sender) {
+  setLang((await loadConfig().catch(() => null))?.ui?.lang); // error messages in the user's language
   switch (msg.type) {
     case 'fetchSchedule': {
       const { source, persons, start, end } = msg;

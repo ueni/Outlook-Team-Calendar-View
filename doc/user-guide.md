@@ -134,7 +134,15 @@ Use **Show this view** to make it the active view in the chart; **Duplicate** an
 - **Calendar data**: *Outlook on the web* (your signed-in Outlook tab; the connection is checked here) or *Demo data*.
 - **Calendar weeks**: *Same as my Outlook calendar* reads the first day of the week, the week-numbering rule and
   your work days from Outlook. Switch it off to set them manually.
-- **Appearance**: auto, light or dark.
+- **Appearance**:
+  - **Language**: *Auto (browser)* follows your browser language (German for `de-*`, otherwise English), or choose
+    **English** or **Deutsch**. The switch is instant: dates, weekday and month names, calendar week labels
+    (*W* / *KW*) and all texts follow it, including the Outlook button and the extension's error messages. The date
+    field itself is drawn by the browser in its own interface language. Names you entered, such as teams and views,
+    stay as they are.
+  - **Theme**: auto, light or dark.
+
+  ![Language setting](images/settings-language-de.png)
 
 ### Backup
 

@@ -8,6 +8,31 @@
   window.__teamviewContent = instance; // the newest instance wins
   const alive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
 
+  // Texts (plain script, no module imports): same language choice as the view (Settings → General → Language).
+  const TEXTS = {
+    en: {
+      button: 'Team view', buttonTitle: 'Show compressed team calendar (absences)', title: 'Team calendar',
+      close: 'Close team view', updated: 'Team view was updated. Reload this page to use it.', reload: 'Reload',
+      dismiss: 'Dismiss', noAnswer: 'Outlook page did not answer (reload the Outlook tab).',
+    },
+    de: {
+      button: 'Teamansicht', buttonTitle: 'Kompakten Teamkalender anzeigen (Abwesenheiten)', title: 'Teamkalender',
+      close: 'Teamansicht schließen', updated: 'Die Teamansicht wurde aktualisiert. Laden Sie diese Seite neu, um sie zu verwenden.',
+      reload: 'Neu laden', dismiss: 'Schließen', noAnswer: 'Die Outlook-Seite hat nicht geantwortet (Outlook-Tab neu laden).',
+    },
+  };
+  let lang = /^de\b/i.test(navigator.language) ? 'de' : 'en';
+  const tx = (k) => TEXTS[lang][k];
+  function applyLang(pref) {
+    lang = TEXTS[pref] ? pref : (/^de\b/i.test(navigator.language) ? 'de' : 'en');
+    const b = document.getElementById('tv-launch');
+    if (b?.dataset.instance === instance) { b.textContent = tx('button'); b.title = tx('buttonTitle'); }
+  }
+  try {
+    chrome.storage.local.get('teamviewConfig').then((r) => applyLang(r.teamviewConfig?.ui?.lang), () => {});
+    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.teamviewConfig && alive()) applyLang(ch.teamviewConfig.newValue?.ui?.lang); });
+  } catch { /* context gone */ }
+
   let seq = 0;
   const pending = new Map();
   window.addEventListener('message', (ev) => {
@@ -22,7 +47,7 @@
       const id = `tv${++seq}`;
       pending.set(id, { resolve, reject });
       window.postMessage({ channel: 'teamview-req', id, op, args }, location.origin);
-      setTimeout(() => { if (pending.delete(id)) reject(new Error('Outlook page did not answer (reload the Outlook tab).')); }, timeoutMs);
+      setTimeout(() => { if (pending.delete(id)) reject(new Error(tx('noAnswer'))); }, timeoutMs);
     });
   }
 
@@ -88,10 +113,12 @@
     if (!alive()) { retire(true); return; }
     overlay = document.createElement('div');
     overlay.className = 'tv-overlay';
-    overlay.innerHTML = '<div class="tv-overlay-bar"><span>Team calendar</span><button type="button" aria-label="Close team view">✕</button></div>';
+    overlay.innerHTML = '<div class="tv-overlay-bar"><span></span><button type="button">✕</button></div>';
+    overlay.querySelector('span').textContent = tx('title');
+    overlay.querySelector('button').setAttribute('aria-label', tx('close'));
     const frame = document.createElement('iframe');
     frame.src = chrome.runtime.getURL(`src/teamview/teamview.html?embedded=1${settings === true ? '&settings=1' : ''}`);
-    frame.title = 'Team calendar';
+    frame.title = tx('title');
     overlay.appendChild(frame);
     overlay.querySelector('button').addEventListener('click', () => toggleOverlay());
     document.body.appendChild(overlay);
@@ -106,8 +133,8 @@
     b.id = 'tv-launch';
     b.dataset.instance = instance;
     b.type = 'button';
-    b.textContent = 'Team view';
-    b.title = 'Show compressed team calendar (absences)';
+    b.textContent = tx('button');
+    b.title = tx('buttonTitle');
     b.addEventListener('click', () => toggleOverlay());
     document.body.appendChild(b);
   }
@@ -122,8 +149,11 @@
     const n = document.createElement('div');
     n.id = 'tv-reload-hint';
     n.className = 'tv-reload-hint';
-    n.innerHTML = '<span>Team view was updated. Reload this page to use it.</span><button type="button">Reload</button><button type="button" aria-label="Dismiss">✕</button>';
+    n.innerHTML = '<span></span><button type="button"></button><button type="button">✕</button>';
+    n.querySelector('span').textContent = tx('updated');
     const [reload, dismiss] = n.querySelectorAll('button');
+    reload.textContent = tx('reload');
+    dismiss.setAttribute('aria-label', tx('dismiss'));
     reload.addEventListener('click', () => location.reload());
     dismiss.addEventListener('click', () => n.remove());
     document.body.appendChild(n);

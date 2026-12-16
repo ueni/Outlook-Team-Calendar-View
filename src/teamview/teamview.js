@@ -2,9 +2,10 @@ import '../vendor/fluent.js';
 import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
 import { initSettings } from './settings.js';
+import { t, setLang, applyI18n, locale } from '../lib/i18n.js';
 import { loadConfig, saveConfig, CONFIG_KEY, normalizeConfig, normalizeCalendar } from '../lib/config.js';
 import {
-  STATUSES, STATUS_LABELS, buildColumns, buildRows, computeDayCells, matchEntry, quickFilter, tableRows, toCsv,
+  STATUSES, buildColumns, buildRows, computeDayCells, matchEntry, quickFilter, tableRows, toCsv,
 } from '../lib/engine.js';
 import {
   addDays, calFromOutlook, dayKey, fmtDate, fmtTime, parseDayKey, weekNumber, weekStart,
@@ -12,8 +13,8 @@ import {
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LANG = navigator.language || 'en';
-const WEEK_ABBR = /^de/i.test(LANG) ? 'KW' : 'W';
+const statusLabel = (s) => t(`status.${s}`);
+const W = () => t('week.abbr');
 
 const DENSITY = { day: { s: 14, m: 20, l: 30 }, week: { s: 30, m: 44, l: 64 } };
 const ROW_H = { s: 20, m: 26, l: 32 };
@@ -79,8 +80,8 @@ async function send(msg) {
   const res = await chrome.runtime.sendMessage(msg);
   if (!res?.ok) {
     // Pages load new files at once, the background only after an extension reload.
-    if (/^Unknown message/.test(res?.error || '')) throw new Error('The extension was updated – reload it (chrome://extensions → ↻) or restart the browser.');
-    throw new Error(res?.error || 'Extension error');
+    if (/^Unknown message/.test(res?.error || '')) throw new Error(t('err.updated'));
+    throw new Error(res?.error || t('err.extension'));
   }
   return res.result;
 }
@@ -92,7 +93,7 @@ async function loadData(force = false) {
   if (force || state.cache.base !== base || state.cache.fatal) state.cache = { base, loaded: new Set(), entries: [], errors: [] };
   const missing = persons.filter((p) => !state.cache.loaded.has(personKey(p)));
   if (!missing.length) return;
-  setStatus(`<fluent-spinner size="tiny"></fluent-spinner> Loading ${missing.length} calendar${missing.length === 1 ? '' : 's'}…`);
+  setStatus(`<fluent-spinner size="tiny"></fluent-spinner> ${t('line.loading', { n: missing.length })}`);
   const cache = state.cache;
   try {
     const r = await send({
@@ -139,12 +140,25 @@ function fillDropdown(dd, items, selected) {
 }
 const dropdownValues = (dd) => [...dd.querySelectorAll('fluent-option')].filter((o) => o.selected).map((o) => o.value);
 
+const RANGE_WEEKS = [2, 4, 8, 12, 26, 52];
+const rangeLabel = (w) => (w >= 12 && [12, 26, 52].includes(w) ? t('range.months', { n: Math.round(w / 4.33) }) : t('range.weeks', { n: w }));
+function rangeOptions(current) {
+  const list = RANGE_WEEKS.includes(current) ? RANGE_WEEKS : [...RANGE_WEEKS, current];
+  return list.map((w) => [w, rangeLabel(w)]);
+}
+
+/** Apply the configured language to static texts (dynamic parts follow on the next render). */
+function applyLanguage() {
+  setLang(state.config.ui.lang);
+  applyI18n(document);
+  document.querySelectorAll('fluent-dropdown').forEach((dd) => { delete dd.dataset.sig; }); // rebuild option labels
+}
+
 function syncToolbar() {
   const p = profile();
   fillDropdown($('#profile'), state.config.profiles.map((x) => ({ value: x.id, label: x.name })), [p.id]);
   renderTeamChips();
-  const rangeItems = [[2, '2 weeks'], [4, '4 weeks'], [8, '8 weeks'], [12, '3 months'], [26, '6 months'], [52, '12 months']];
-  if (!rangeItems.some(([v]) => v === p.rangeWeeks)) rangeItems.push([p.rangeWeeks, `${p.rangeWeeks} weeks`]);
+  const rangeItems = rangeOptions(p.rangeWeeks);
   fillDropdown($('#range'), rangeItems.map(([v, l]) => ({ value: String(v), label: l })), [String(p.rangeWeeks)]);
   $('#from').value = dayKey(range().start);
   $('#weekends').checked = !!p.showWeekends;
@@ -155,7 +169,7 @@ function syncToolbar() {
   document.querySelectorAll('[data-density]').forEach((b) => press(b, b.dataset.density === state.density));
   document.querySelectorAll('[data-view]').forEach((b) => press(b, b.dataset.view === state.view));
   const th = state.config.ui.theme;
-  $('#theme').title = `Theme: ${th}`;
+  $('#theme').title = t('act.themeTitle', { v: t(`theme.${th}`) });
   $('#theme').innerHTML = `<span data-icon="${th === 'light' ? 'sun' : th === 'dark' ? 'moon' : 'auto'}"></span>`;
   injectIcons($('#theme'));
   $('#clear').hidden = !state.query;
@@ -180,8 +194,8 @@ function renderTeamChips() {
   const shown = new Set(visibleGroups().map((g) => g.id));
   const all = state.config.groups;
   $('#teams').innerHTML = all.map((g) => `<button type="button" class="team-chip" data-team="${esc(g.id)}" aria-pressed="${shown.has(g.id)}"
-      title="${shown.has(g.id) ? 'Hide' : 'Show'} ${esc(g.name)} · double-click: only this team"><span class="tick">${icons.check}</span>${esc(g.name)}<span class="n">${g.memberIds.length}</span></button>`).join('')
-    || '<span class="team-hint">No teams yet – add them in Settings.</span>';
+      title="${esc(t(shown.has(g.id) ? 'teams.hide' : 'teams.show', { name: g.name }))}"><span class="tick">${icons.check}</span>${esc(g.name)}<span class="n">${g.memberIds.length}</span></button>`).join('')
+    || `<span class="team-hint">${esc(t('teams.none'))}</span>`;
   $('#teamsAll').hidden = shown.size === all.length;
 }
 
@@ -198,18 +212,18 @@ function renderChips() {
   const p = profile();
   const counts = statusCounts();
   $('#chips').innerHTML = STATUSES.map((s) => `<button type="button" class="chip" data-status="${s}" aria-pressed="${p.statuses.includes(s)}">
-      <span class="dot" style="background:var(--s-${s})"></span>${esc(STATUS_LABELS[s])}<span class="n">${counts[s]}</span></button>`).join('');
+      <span class="dot" style="background:var(--s-${s})"></span>${esc(statusLabel(s))}<span class="n">${counts[s]}</span></button>`).join('');
 }
 
 function renderLegend() {
   const p = profile();
-  $('#legend').innerHTML = `<span class="heat" title="Group rows: people absent (darker = more)">Absent
+  $('#legend').innerHTML = `<span class="heat" title="${esc(t('legend.absentTitle'))}">${esc(t('legend.absent'))}
       ${[1, 2, 3, 4, 5, 6].map((i) => `<i style="background:var(--seq-${i})"></i>`).join('')}</span>
-    <span title="Fewer people available than the group's minimum"><span class="warn">▲</span> below minimum</span>
-    <span><span class="today-mark"></span>today</span>
-    <span><span class="month-mark"></span>month</span>
-    ${p.minHours ? `<span>entries ≥ ${p.minHours} h</span>` : ''}
-    ${p.includeKeywords ? `<span>subject: ${esc(p.includeKeywords)}</span>` : ''}`;
+    <span title="${esc(t('legend.belowTitle'))}"><span class="warn">▲</span> ${esc(t('legend.below'))}</span>
+    <span><span class="today-mark"></span>${esc(t('legend.today'))}</span>
+    <span><span class="month-mark"></span>${esc(t('legend.month'))}</span>
+    ${p.minHours ? `<span>${esc(t('legend.minHours', { n: p.minHours }))}</span>` : ''}
+    ${p.includeKeywords ? `<span>${esc(t('legend.subject', { v: p.includeKeywords }))}</span>` : ''}`;
 }
 
 function wireToolbar() {
@@ -295,7 +309,10 @@ function filteredEntries() {
 function exportCsv() {
   const { start, end } = range();
   const { entries } = filteredEntries();
-  const csv = toCsv(tableRows(state.config, profile(), entries, start, end));
+  const csv = toCsv(tableRows(state.config, profile(), entries, start, end), {
+    header: [t('table.name'), t('csv.email'), t('table.status'), t('table.start'), t('table.end'), t('table.subject')],
+    status: statusLabel,
+  });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' }));
   a.download = `team-calendar-${dayKey(start)}.csv`;
@@ -336,13 +353,13 @@ function renderChart(model) {
   chart.style.setProperty('--head-h', `${headH}px`);
 
   if (!state.config.persons.length || !state.config.groups.length) {
-    chart.innerHTML = `<div class="tv-empty">No people or groups configured yet.<br>
-      <fluent-button appearance="primary" id="goSettings">Open settings</fluent-button></div>`;
+    chart.innerHTML = `<div class="tv-empty">${esc(t('chart.empty'))}<br>
+      <fluent-button appearance="primary" id="goSettings">${esc(t('chart.openSettings'))}</fluent-button></div>`;
     $('#goSettings').onclick = () => settings.open('teams');
     return;
   }
   if (!rows.length) {
-    chart.innerHTML = '<div class="tv-empty">Nothing matches the current filter.</div>';
+    chart.innerHTML = `<div class="tv-empty">${esc(t('chart.noMatch'))}</div>`;
     return;
   }
 
@@ -370,18 +387,18 @@ function renderChart(model) {
   for (const m of monthSpans) {
     const w = (m.end - m.start) * colW;
     const d = new Date(m.col.year, m.col.month, 1); // the month the span is grouped by
-    const label = d.toLocaleDateString(LANG, { month: w > 80 ? 'long' : 'short', ...(w > 120 || m.start === 0 ? { year: 'numeric' } : {}) });
+    const label = d.toLocaleDateString(locale(), { month: w > 80 ? 'long' : 'short', ...(w > 120 || m.start === 0 ? { year: 'numeric' } : {}) });
     head += `<div class="h-cell h-month" style="left:${m.start * colW}px;width:${w}px">${w >= 28 ? esc(label) : ''}</div>`;
   }
   for (const w of weekSpans) {
     const wpx = (w.end - w.start) * colW;
-    const label = wpx >= 44 ? `${WEEK_ABBR} ${w.col.week}` : (wpx >= 22 ? String(w.col.week) : '');
-    head += `<div class="h-cell h-week${w.key % 2 ? ' band' : ''}" style="left:${w.start * colW}px;width:${wpx}px" title="${WEEK_ABBR} ${w.col.week}">${label}</div>`;
+    const label = wpx >= 44 ? `${W()} ${w.col.week}` : (wpx >= 22 ? String(w.col.week) : '');
+    head += `<div class="h-cell h-week${w.key % 2 ? ' band' : ''}" style="left:${w.start * colW}px;width:${wpx}px" title="${W()} ${w.col.week}">${label}</div>`;
   }
   if (!isWeek) {
     columns.forEach((c, i) => {
       const isToday = c.days[0] === todayKey;
-      const wd = c.start.toLocaleDateString(LANG, { weekday: 'narrow' });
+      const wd = c.start.toLocaleDateString(locale(), { weekday: 'narrow' });
       const showNum = colW >= 18 || isToday || c.weekStart || i === 0;
       const cls = `h-cell h-day${c.weekIndex % 2 ? ' band' : ''}${c.isWeekend ? ' nonwork' : ''}${isToday ? ' today' : ''}`;
       head += `<div class="${cls}" style="left:${i * colW}px;width:${colW}px"><span>${showNum ? c.label : ''}</span>${colW >= 18 ? `<small>${esc(wd)}</small>` : ''}</div>`;
@@ -389,7 +406,7 @@ function renderChart(model) {
   }
   const personCount = rows.filter((r) => r.type === 'person').length;
   let html = `<div class="tv-canvas" style="width:${nameW + width}px">
-    <div class="tv-head"><div class="tv-name">${personCount} ${personCount === 1 ? 'person' : 'people'}</div><div class="tv-track" style="width:${width}px">${head}</div></div>
+    <div class="tv-head"><div class="tv-name">${esc(t('chart.people', { n: personCount }))}</div><div class="tv-track" style="width:${width}px">${head}</div></div>
     <div class="tv-body"><div class="tv-grid" style="width:${width}px">${grid}</div>`;
 
   const showNumbers = colW >= 18;
@@ -419,7 +436,7 @@ function renderChart(model) {
       const full = rowH - 6;
       const h = run.full ? full : Math.max(5, Math.round(full * Math.min(1, Math.max(run.fraction, 0.25))));
       const n = run.end - run.start;
-      const label = w >= 26 && run.full ? `${n}${isWeek ? 'w' : 'd'}` : '';
+      const label = w >= 26 && run.full ? `${n}${t(isWeek ? 'bar.week' : 'bar.day')}` : '';
       bars += `<div class="tv-bar ${run.status}" style="left:${left}px;width:${w}px;height:${h}px">${label}</div>`;
     }
     html += `<div class="tv-row person${zebra++ % 2 ? ' alt' : ''}" data-row="${ri}">
@@ -434,15 +451,15 @@ function renderTable() {
   const { start, end } = range();
   const { entries, personIds } = filteredEntries();
   const rows = tableRows(state.config, profile(), entries, start, end).filter((r) => !personIds || personIds.has(r.personId));
-  const fmt = (ms) => new Date(ms).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' });
+  const fmt = (ms) => new Date(ms).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
   $('#tableWrap').innerHTML = rows.length ? `<table class="tv-table">
-    <thead><tr><th>Name</th><th>Status</th><th>Start</th><th>End</th><th>Days</th><th>Subject</th></tr></thead>
+    <thead><tr>${['name', 'status', 'start', 'end', 'days', 'subject'].map((k) => `<th>${esc(t(`table.${k}`))}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r) => `<tr><td>${highlight(r.person.name)}</td>
-      <td><span class="sw" style="background:var(--s-${r.status})"></span>${esc(STATUS_LABELS[r.status])}</td>
+      <td><span class="sw" style="background:var(--s-${r.status})"></span>${esc(statusLabel(r.status))}</td>
       <td>${fmt(r.start)}</td><td>${fmt(r.end)}</td>
       <td>${((r.end - r.start) / 86400000).toFixed(1)}</td>
-      <td class="subj">${r.isPrivate ? '<i>Private</i>' : highlight(r.subject || '—')}</td></tr>`).join('')}</tbody></table>`
-    : '<div class="tv-empty">No entries match the current filter.</div>';
+      <td class="subj">${r.isPrivate ? `<i>${esc(t('table.private'))}</i>` : highlight(r.subject || '—')}</td></tr>`).join('')}</tbody></table>`
+    : `<div class="tv-empty">${esc(t('table.empty'))}</div>`;
 }
 
 function render() {
@@ -463,16 +480,16 @@ function render() {
 
   if (document.body.dataset.busy && !state.cache.at && !state.cache.fatal) return; // keep the loading message
   const last = addDays(end, -1);
-  const fmtD = (d) => d.toLocaleDateString(LANG, { day: 'numeric', month: 'short', year: 'numeric' });
+  const fmtD = (d) => d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
   const parts = [];
   if (state.cache.fatal) parts.push(`<span class="err">⚠ ${esc(state.cache.fatal)}</span>`);
   else {
     parts.push(`<span class="range">${fmtD(start)} – ${fmtD(last)}</span>`);
-    parts.push(`${WEEK_ABBR} ${weekNumber(start, cal())} – ${weekNumber(last, cal())}`);
-    parts.push(state.config.source.type === 'owa' ? 'Outlook' : 'Demo data');
-    if (state.cache.at) parts.push(`updated ${fmtTime(state.cache.at)}`);
+    parts.push(`${W()} ${weekNumber(start, cal())} – ${weekNumber(last, cal())}`);
+    parts.push(esc(t(state.config.source.type === 'owa' ? 'line.outlook' : 'line.demo')));
+    if (state.cache.at) parts.push(esc(t('line.updated', { t: fmtTime(state.cache.at) })));
   }
-  if (state.cache.errors?.length) parts.push(`<span class="err" title="${esc(state.cache.errors.join('\n'))}">⚠ ${state.cache.errors.length} calendar(s) not readable</span>`);
+  if (state.cache.errors?.length) parts.push(`<span class="err" title="${esc(state.cache.errors.join('\n'))}">⚠ ${esc(t('line.unreadable', { n: state.cache.errors.length }))}</span>`);
   setStatus(parts.join('<span aria-hidden="true">·</span>'));
 }
 
@@ -497,21 +514,21 @@ function tooltipFor(rowEl, x) {
   const i = Math.floor(x / m.colW);
   const col = m.columns[i];
   if (!r || !col) return null;
-  const dshort = (d) => d.toLocaleDateString(LANG, { day: '2-digit', month: 'short' });
+  const dshort = (d) => d.toLocaleDateString(locale(), { day: '2-digit', month: 'short' });
   const when = m.isWeek
-    ? `${WEEK_ABBR} ${col.week} · ${dshort(col.start)} – ${addDays(col.end, -1).toLocaleDateString(LANG, { day: '2-digit', month: 'short', year: 'numeric' })}`
-    : `${fmtDate(col.start, LANG)} · ${WEEK_ABBR} ${col.week}`;
+    ? `${W()} ${col.week} · ${dshort(col.start)} – ${addDays(col.end, -1).toLocaleDateString(locale(), { day: '2-digit', month: 'short', year: 'numeric' })}`
+    : `${fmtDate(col.start, locale())} · ${W()} ${col.week}`;
   if (r.type === 'group') {
     const a = r.agg[i];
     const avail = Math.round((a.total - a.absent) * 10) / 10;
     const min = Number(r.group.minAvailable) || 0;
     return `<h4>${esc(r.group.name)}</h4><div class="sub">${esc(when)}</div>
-      <div>${a.absent} of ${a.total} absent${m.isWeek ? ' (avg per day)' : ''} · <b>${avail}</b> available</div>
-      ${min ? `<div>${a.below ? '<span style="color:var(--critical)">▲ Below</span>' : 'Meets'} minimum of ${min}</div>` : ''}`;
+      <div>${esc(t('tip.absent', { a: a.absent, t: a.total }))}${m.isWeek ? esc(t('tip.avg')) : ''} · <b>${esc(t('tip.available', { n: avail }))}</b></div>
+      ${min ? `<div>${a.below ? `<span style="color:var(--critical)">▲ ${esc(t('tip.belowMin', { n: min }))}</span>` : esc(t('tip.meetsMin', { n: min }))}</div>` : ''}`;
   }
   const c = r.cells[i];
   let body;
-  if (!c) body = '<div class="sub">No matching entries</div>';
+  if (!c) body = `<div class="sub">${esc(t('tip.none'))}</div>`;
   else {
     const fmtRange = (e) => {
       const s = new Date(e.start); const en = new Date(e.end);
@@ -519,10 +536,10 @@ function tooltipFor(rowEl, x) {
       return multi ? `${dshort(s)} – ${dshort(new Date(e.end - 1))}` : `${fmtTime(s)}–${fmtTime(en)}`;
     };
     body = `<ul>${c.entries.slice(0, 8).map((e) => `<li><span class="sw" style="background:var(--s-${e.status})"></span>
-      <span><b>${esc(STATUS_LABELS[e.status])}</b> ${e.isPrivate ? '<i>Private</i>' : esc(e.subject || '')}</span>
+      <span><b>${esc(statusLabel(e.status))}</b> ${e.isPrivate ? `<i>${esc(t('table.private'))}</i>` : esc(e.subject || '')}</span>
       <span class="time">${esc(fmtRange(e))}</span></li>`).join('')}</ul>
-      ${c.entries.length > 8 ? `<div class="sub">+${c.entries.length - 8} more</div>` : ''}
-      ${m.isWeek ? `<div class="sub">${c.days} of ${col.days.length} days affected</div>` : ''}`;
+      ${c.entries.length > 8 ? `<div class="sub">${esc(t('tip.more', { n: c.entries.length - 8 }))}</div>` : ''}
+      ${m.isWeek ? `<div class="sub">${esc(t('tip.daysAffected', { d: c.days, t: col.days.length }))}</div>` : ''}`;
   }
   return `<h4>${esc(r.person.name)}</h4><div class="sub">${esc(when)}</div>${body}`;
 }
@@ -568,11 +585,12 @@ const settings = initSettings({
   send,
   onChange: (opts = {}) => {
     if (opts.view) state.navStart = null;
+    if (opts.lang) applyLanguage();
     clearTimeout(settingsTimer);
     settingsTimer = setTimeout(async () => {
       await persist();
       refresh();
-    }, opts.reload || opts.view ? 0 : 250);
+    }, opts.reload || opts.view || opts.lang ? 0 : 250);
   },
 });
 
@@ -580,6 +598,7 @@ const settings = initSettings({
 async function main() {
   state.config = await loadConfig();
   applyTheme(state.config.ui.theme);
+  applyLanguage();
   wireToolbar();
   wireChart();
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -588,6 +607,7 @@ async function main() {
     if (ownWrites.has(json) || json === JSON.stringify(normalizeConfig(state.config))) return; // our own write
     state.config = normalizeConfig(changes[CONFIG_KEY].newValue);
     applyTheme(state.config.ui.theme);
+    applyLanguage();
     refresh();
   });
   // Open settings on request: ?settings=1, toolbar popup (runtime message), Outlook overlay (postMessage).

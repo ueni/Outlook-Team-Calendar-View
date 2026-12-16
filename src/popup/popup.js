@@ -1,11 +1,14 @@
 import { loadConfig } from '../lib/config.js';
 import { applyTheme } from '../lib/theme.js';
+import { t, setLang, applyI18n } from '../lib/i18n.js';
 
 const cfg = await loadConfig();
 applyTheme(cfg.ui.theme);
+setLang(cfg.ui.lang);
+applyI18n(document);
 const prof = cfg.profiles.find((p) => p.id === cfg.activeProfileId);
 document.getElementById('info').textContent =
-  `${cfg.persons.length} people · ${cfg.groups.length} groups · ${cfg.source.type === 'owa' ? 'Outlook session' : 'demo data'}${prof ? ` · ${prof.name}` : ''}`;
+  `${t('p.info', { p: cfg.persons.length, g: cfg.groups.length, src: t(cfg.source.type === 'owa' ? 'p.outlook' : 'p.demo') })}${prof ? ` · ${prof.name}` : ''}`;
 // Never opens new tabs when avoidable: background shows the Outlook overlay or focuses the existing view.
 const open = async (settings) => {
   await chrome.runtime.sendMessage({ type: 'openTeamView', settings });

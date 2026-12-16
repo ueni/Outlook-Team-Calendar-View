@@ -12,7 +12,8 @@
 | `src/content/outlook.js` / `.css` | isolated content script: message relay, calendar-pane reader, *Team view* button and overlay |
 | `src/providers/owa.js` | request builders and response parsers for the Outlook interfaces |
 | `src/providers/demo.js` | deterministic demo entries |
-| `src/lib/` | `dates.js` (week numbering), `engine.js` (filters, aggregation, columns, bars), `config.js`, `theme.js`, `icons.js` |
+| `src/lib/` | `dates.js` (week numbering), `engine.js` (filters, aggregation, columns, bars), `config.js`, `theme.js`, `icons.js`, `i18n.js` (texts en/de) |
+| `_locales/` | extension name and description per language (`chrome.i18n`, manifest `__MSG_…__`) |
 | `src/teamview/` | the view: `teamview.html/.css/.js` and the settings panel `settings.js/.css` |
 | `src/popup/` | toolbar popup |
 | `src/options/` | forwards the browser's "Extension options" entry to the settings panel |
@@ -54,3 +55,6 @@ icons and screenshots. `HEADFUL=1 npm run test:e2e` shows the browser while the 
   `owaFindPeople`, `openTeamView`).
 - Pure, testable logic goes into `src/lib/`.
 - Never use real names or calendar data in tests, fixtures or screenshots.
+- Every visible text goes through `t('key')` from `src/lib/i18n.js` (static markup: `data-i18n` / `data-i18n-attr`).
+  Add each new key to **both** `en` and `de`; a unit test checks that keys, placeholders and plural forms match.
+  The Outlook content script (`src/content/outlook.js`) has its own small `TEXTS` table, because it is not a module.

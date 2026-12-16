@@ -8,81 +8,74 @@
   <link rel="stylesheet" href="settings.css">
 </head>
 <body class="viz-root">
-  <header class="app-bar" role="toolbar" aria-label="Team calendar">
-    <div class="brand"><span class="brand-icon" data-icon="calendar"></span><span class="brand-text">Team calendar</span></div>
+  <header class="app-bar" role="toolbar" aria-label="Team calendar" data-i18n-attr="aria-label:app.title">
+    <div class="brand"><span class="brand-icon" data-icon="calendar"></span><span class="brand-text" data-i18n="app.title">Team calendar</span></div>
 
-    <fluent-dropdown id="profile" size="small" aria-label="Filter profile" title="Filter profile">
+    <fluent-dropdown id="profile" size="small" aria-label="View" title="View" data-i18n-attr="aria-label:toolbar.view;title:toolbar.view">
       <fluent-listbox></fluent-listbox>
     </fluent-dropdown>
 
     <span class="bar-sep" aria-hidden="true"></span>
 
-    <div class="nav" role="group" aria-label="Date navigation">
-      <fluent-button id="prev" size="small" appearance="subtle" icon-only aria-label="Previous period" title="Previous period"><span data-icon="chevronLeft"></span></fluent-button>
-      <fluent-button id="today" size="small">Today</fluent-button>
-      <fluent-button id="next" size="small" appearance="subtle" icon-only aria-label="Next period" title="Next period"><span data-icon="chevronRight"></span></fluent-button>
-      <label class="date-pill" title="Start date">
-        <input id="from" type="date" aria-label="Start date">
+    <div class="nav" role="group" aria-label="Date navigation" data-i18n-attr="aria-label:nav.label">
+      <fluent-button id="prev" size="small" appearance="subtle" icon-only aria-label="Previous period" title="Previous period" data-i18n-attr="aria-label:nav.prev;title:nav.prev"><span data-icon="chevronLeft"></span></fluent-button>
+      <fluent-button id="today" size="small" data-i18n="nav.today">Today</fluent-button>
+      <fluent-button id="next" size="small" appearance="subtle" icon-only aria-label="Next period" title="Next period" data-i18n-attr="aria-label:nav.next;title:nav.next"><span data-icon="chevronRight"></span></fluent-button>
+      <label class="date-pill" title="Start date" data-i18n-attr="title:nav.from">
+        <input id="from" type="date" aria-label="Start date" data-i18n-attr="aria-label:nav.from">
       </label>
-      <fluent-dropdown id="range" size="small" aria-label="Range" title="Range">
-        <fluent-listbox>
-          <fluent-option value="2">2 weeks</fluent-option>
-          <fluent-option value="4">4 weeks</fluent-option>
-          <fluent-option value="8">8 weeks</fluent-option>
-          <fluent-option value="12">3 months</fluent-option>
-          <fluent-option value="26">6 months</fluent-option>
-          <fluent-option value="52">12 months</fluent-option>
-        </fluent-listbox>
+      <fluent-dropdown id="range" size="small" aria-label="Range" title="Range" data-i18n-attr="aria-label:nav.range;title:nav.range">
+        <fluent-listbox></fluent-listbox>
       </fluent-dropdown>
     </div>
 
     <span class="spacer"></span>
 
-    <div class="seg" role="group" aria-label="Columns">
-      <fluent-toggle-button size="small" data-gran="day">Days</fluent-toggle-button>
-      <fluent-toggle-button size="small" data-gran="week">Weeks</fluent-toggle-button>
+    <div class="seg" role="group" aria-label="Columns" data-i18n-attr="aria-label:cols.label">
+      <fluent-toggle-button size="small" data-gran="day" data-i18n="cols.day">Days</fluent-toggle-button>
+      <fluent-toggle-button size="small" data-gran="week" data-i18n="cols.week">Weeks</fluent-toggle-button>
     </div>
-    <div class="seg" role="group" aria-label="Density">
-      <fluent-toggle-button size="small" data-density="s" title="Compact">S</fluent-toggle-button>
-      <fluent-toggle-button size="small" data-density="m" title="Medium">M</fluent-toggle-button>
-      <fluent-toggle-button size="small" data-density="l" title="Large">L</fluent-toggle-button>
+    <div class="seg" role="group" aria-label="Density" data-i18n-attr="aria-label:density.label">
+      <fluent-toggle-button size="small" data-density="s" title="Compact" data-i18n-attr="title:density.s">S</fluent-toggle-button>
+      <fluent-toggle-button size="small" data-density="m" title="Medium" data-i18n-attr="title:density.m">M</fluent-toggle-button>
+      <fluent-toggle-button size="small" data-density="l" title="Large" data-i18n-attr="title:density.l">L</fluent-toggle-button>
     </div>
-    <div class="seg" role="group" aria-label="View">
-      <fluent-toggle-button size="small" data-view="chart" title="Chart"><span slot="start" data-icon="chart"></span>Chart</fluent-toggle-button>
-      <fluent-toggle-button size="small" data-view="table" title="Table"><span slot="start" data-icon="table"></span>Table</fluent-toggle-button>
+    <div class="seg" role="group" aria-label="Representation" data-i18n-attr="aria-label:view.label">
+      <fluent-toggle-button size="small" data-view="chart" title="Chart" data-i18n="view.chart" data-i18n-attr="title:view.chart"><span slot="start" data-icon="chart"></span>Chart</fluent-toggle-button>
+      <fluent-toggle-button size="small" data-view="table" title="Table" data-i18n="view.table" data-i18n-attr="title:view.table"><span slot="start" data-icon="table"></span>Table</fluent-toggle-button>
     </div>
 
     <span class="bar-sep" aria-hidden="true"></span>
 
-    <fluent-button id="refresh" size="small" appearance="subtle" icon-only aria-label="Reload calendar data" title="Reload calendar data"><span data-icon="refresh"></span></fluent-button>
-    <fluent-button id="csv" size="small" appearance="subtle" icon-only aria-label="Export CSV" title="Export the filtered entries as CSV"><span data-icon="download"></span></fluent-button>
-    <fluent-button id="theme" size="small" appearance="subtle" icon-only aria-label="Theme" title="Theme: auto"><span data-icon="auto"></span></fluent-button>
-    <fluent-button id="settings" size="small" appearance="subtle" icon-only aria-label="Settings" title="People, groups, profiles, data source"><span data-icon="settings"></span></fluent-button>
+    <fluent-button id="refresh" size="small" appearance="subtle" icon-only aria-label="Reload calendar data" title="Reload calendar data" data-i18n-attr="aria-label:act.refresh;title:act.refresh"><span data-icon="refresh"></span></fluent-button>
+    <fluent-button id="csv" size="small" appearance="subtle" icon-only aria-label="Export CSV" title="Export the filtered entries as CSV" data-i18n-attr="aria-label:act.csv;title:act.csvTitle"><span data-icon="download"></span></fluent-button>
+    <fluent-button id="theme" size="small" appearance="subtle" icon-only aria-label="Theme" title="Theme: auto" data-i18n-attr="aria-label:act.theme"><span data-icon="auto"></span></fluent-button>
+    <fluent-button id="settings" size="small" appearance="subtle" icon-only aria-label="Settings" title="Teams, views, data source, language" data-i18n-attr="aria-label:act.settings;title:act.settingsTitle"><span data-icon="settings"></span></fluent-button>
   </header>
 
-  <div class="team-bar" role="group" aria-label="Teams shown">
-    <span class="team-bar-label"><span data-icon="people"></span>Teams</span>
+  <div class="team-bar" role="group" aria-label="Teams shown" data-i18n-attr="aria-label:teams.shown">
+    <span class="team-bar-label" data-i18n="teams.label"><span data-icon="people"></span>Teams</span>
     <div class="team-chips" id="teams"></div>
-    <button type="button" class="team-all" id="teamsAll" hidden>Show all</button>
-    <span class="team-hint">Click to show/hide · double-click: only this team</span>
+    <button type="button" class="team-all" id="teamsAll" hidden data-i18n="teams.showAll">Show all</button>
+    <span class="team-hint" data-i18n="teams.hint">Click to show/hide · double-click: only this team</span>
   </div>
 
   <div class="filter-bar" role="search">
-    <fluent-text-input id="q" size="small" control-size="small" type="search" placeholder="Filter people, groups or subjects…" aria-label="Quick filter">
+    <fluent-text-input id="q" size="small" control-size="small" type="search" placeholder="Filter people, teams or subjects…" aria-label="Quick filter" data-i18n-attr="placeholder:filter.placeholder;aria-label:filter.label">
       <span slot="start" data-icon="search"></span>
     </fluent-text-input>
-    <div class="chips" id="chips" role="group" aria-label="Entry types"></div>
-    <label class="switch-label"><fluent-switch id="weekends"></fluent-switch><span>Non-work days</span></label>
-    <label class="switch-label"><fluent-switch id="hideEmpty"></fluent-switch><span>Only with entries</span></label>
-    <fluent-button id="clear" size="small" appearance="transparent" hidden><span slot="start" data-icon="dismiss"></span>Clear filters</fluent-button>
+    <div class="chips" id="chips" role="group" aria-label="Entry types" data-i18n-attr="aria-label:filter.types"></div>
+    <label class="switch-label"><fluent-switch id="weekends"></fluent-switch><span data-i18n="filter.nonwork">Non-work days</span></label>
+    <label class="switch-label"><fluent-switch id="hideEmpty"></fluent-switch><span data-i18n="filter.onlyEntries">Only with entries</span></label>
+    <fluent-button id="clear" size="small" appearance="transparent" hidden data-i18n="filter.clear"><span slot="start" data-icon="dismiss"></span>Clear filter</fluent-button>
     <span class="spacer"></span>
-    <div class="legend" id="legend" aria-label="Legend"></div>
+    <div class="legend" id="legend" aria-label="Legend" data-i18n-attr="aria-label:legend.label"></div>
   </div>
 
   <div class="status-line" id="status" role="status" aria-live="polite"></div>
 
   <main class="tv-main">
-    <div class="tv-chart" id="chart" tabindex="0" aria-label="Team calendar chart"></div>
+    <div class="tv-chart" id="chart" tabindex="0" aria-label="Team calendar chart" data-i18n-attr="aria-label:chart.label"></div>
     <div class="tv-table-wrap" id="tableWrap" hidden></div>
   </main>
   <div class="tv-tooltip" id="tooltip" role="tooltip" hidden></div>
@@ -90,16 +83,16 @@
   <div class="s-backdrop" id="settingsBackdrop" hidden></div>
   <aside class="s-drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="sTitle" hidden>
     <header class="s-head">
-      <h2 id="sTitle">Settings</h2>
+      <h2 id="sTitle" data-i18n="s.title">Settings</h2>
       <span class="s-saved" id="sSaved" role="status" aria-live="polite"></span>
-      <fluent-button id="sClose" size="small" appearance="subtle" icon-only aria-label="Close settings" title="Close (Esc)"><span data-icon="dismiss"></span></fluent-button>
+      <fluent-button id="sClose" size="small" appearance="subtle" icon-only aria-label="Close settings" title="Close (Esc)" data-i18n-attr="aria-label:s.close;title:s.closeTitle"><span data-icon="dismiss"></span></fluent-button>
     </header>
     <div class="s-main">
-      <nav class="s-nav" role="tablist" aria-label="Settings sections">
-        <button type="button" role="tab" data-section="teams"><span data-icon="team"></span>Teams</button>
-        <button type="button" role="tab" data-section="views"><span data-icon="views"></span>Views</button>
-        <button type="button" role="tab" data-section="general"><span data-icon="settings"></span>General</button>
-        <button type="button" role="tab" data-section="backup"><span data-icon="backup"></span>Backup</button>
+      <nav class="s-nav" role="tablist" aria-label="Settings sections" data-i18n-attr="aria-label:s.sections">
+        <button type="button" role="tab" data-section="teams" data-i18n="s.nav.teams"><span data-icon="team"></span>Teams</button>
+        <button type="button" role="tab" data-section="views" data-i18n="s.nav.views"><span data-icon="views"></span>Views</button>
+        <button type="button" role="tab" data-section="general" data-i18n="s.nav.general"><span data-icon="settings"></span>General</button>
+        <button type="button" role="tab" data-section="backup" data-i18n="s.nav.backup"><span data-icon="backup"></span>Backup</button>
       </nav>
       <div class="s-body"></div>
     </div>

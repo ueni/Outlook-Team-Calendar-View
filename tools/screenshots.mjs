@@ -102,6 +102,20 @@ try {
   await page.click('.s-nav [data-section="general"]'); await page.waitForSelector('#gTheme');
   await shot('settings-general');
   await page.click('#sClose');
+  await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
+
+  // German UI (Settings → General → Language)
+  await page.click('#settings'); await page.waitForSelector('#settingsDrawer.open');
+  await page.click('.s-nav [data-section="general"]'); await page.waitForSelector('#gLang');
+  await page.click('#gLang [data-val="de"]');
+  await page.waitForFunction(() => /Abwesend/.test(document.querySelector('#chips').textContent));
+  await shot('settings-language-de');
+  await page.click('#sClose'); await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
+  await idle();
+  await shot('main-view-de');
+  await page.click('#settings'); await page.waitForSelector('#gLang');
+  await page.click('#gLang [data-val="auto"]');
+  await page.click('#sClose'); await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
 
   // toolbar popup
   await page.setViewport({ width: 250, height: 200 });

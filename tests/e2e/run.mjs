@@ -233,6 +233,33 @@ try {
     await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
   });
 
+  await step('language: switch to Deutsch and back', async () => {
+    await page.click('#settings');
+    await page.waitForSelector('#settingsDrawer.open');
+    await page.click('.s-nav [data-section="general"]');
+    await page.waitForSelector('#gLang');
+    await page.click('#gLang [data-val="de"]');
+    await page.waitForFunction(() => document.querySelector('#today').textContent.trim() === 'Heute');
+    await page.waitForFunction(() => document.querySelector('.s-nav [data-section="general"]').textContent.includes('Allgemein'));
+    await page.waitForFunction(() => /Abwesend/.test(document.querySelector('#chips').textContent));
+    await idle(page);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'de-DE');
+    assert.match(await page.$eval('#chips', (x) => x.textContent), /Abwesend/);
+    assert.match(await page.$eval('.tv-head', (x) => x.textContent), /KW \d+/);
+    assert.match(await page.$eval('.tv-head .tv-name', (x) => x.textContent), /Personen/);
+    assert.match(await page.$eval('#gTheme', (x) => x.textContent), /Hell/);
+    await page.screenshot({ path: `${OUT}/language-de.png` });
+    await page.keyboard.press('Escape');
+    await page.screenshot({ path: `${OUT}/teamview-de.png` });
+    await page.click('#settings');
+    await page.waitForSelector('#gLang');
+    await page.click('#gLang [data-val="en"]');
+    await page.waitForFunction(() => document.querySelector('#today').textContent.trim() === 'Today');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
+    await idle(page);
+  });
+
   await step('options page forwards to the settings drawer', async () => {
     const opt = await browser.newPage();
     await opt.goto(`${base}/src/options/options.html`);
