@@ -68,7 +68,11 @@ function loadPersons() {
 // ---- data ------------------------------------------------------------------
 async function send(msg) {
   const res = await chrome.runtime.sendMessage(msg);
-  if (!res?.ok) throw new Error(res?.error || 'Extension error');
+  if (!res?.ok) {
+    // Pages load new files at once, the background only after an extension reload.
+    if (/^Unknown message/.test(res?.error || '')) throw new Error('The extension was updated – reload it (chrome://extensions → ↻) or restart the browser.');
+    throw new Error(res?.error || 'Extension error');
+  }
   return res.result;
 }
 
