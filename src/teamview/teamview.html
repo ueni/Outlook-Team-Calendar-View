@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team calendar</title>
+  <link rel="stylesheet" href="teamview.css">
+</head>
+<body class="viz-root">
+  <header class="tv-toolbar" role="toolbar" aria-label="Team calendar filters">
+    <label class="tv-field">
+      <span>Profile</span>
+      <select id="profile"></select>
+    </label>
+    <div class="tv-nav" role="group" aria-label="Date navigation">
+      <button id="prev" type="button" title="Previous period" aria-label="Previous period">‹</button>
+      <button id="today" type="button">Today</button>
+      <button id="next" type="button" title="Next period" aria-label="Next period">›</button>
+    </div>
+    <label class="tv-field">
+      <span>From</span>
+      <input id="from" type="date">
+    </label>
+    <label class="tv-field">
+      <span>Range</span>
+      <select id="range">
+        <option value="2">2 weeks</option>
+        <option value="4">4 weeks</option>
+        <option value="8">8 weeks</option>
+        <option value="12">3 months</option>
+        <option value="26">6 months</option>
+        <option value="52">12 months</option>
+      </select>
+    </label>
+    <div class="tv-seg" role="group" aria-label="Granularity">
+      <button type="button" data-gran="day">Days</button>
+      <button type="button" data-gran="week">Weeks</button>
+    </div>
+    <div class="tv-seg" role="group" aria-label="Density">
+      <button type="button" data-density="s" title="Compact">S</button>
+      <button type="button" data-density="m" title="Medium">M</button>
+      <button type="button" data-density="l" title="Large">L</button>
+    </div>
+    <label class="tv-check"><input id="weekends" type="checkbox"> Weekends</label>
+    <label class="tv-check"><input id="hideEmpty" type="checkbox"> Only people with entries</label>
+    <input id="search" class="tv-search" type="search" placeholder="Filter people…" aria-label="Filter people by name">
+    <span class="tv-spacer"></span>
+    <div class="tv-seg" role="group" aria-label="View">
+      <button type="button" data-view="chart">Chart</button>
+      <button type="button" data-view="table">Table</button>
+    </div>
+    <button id="refresh" type="button" title="Reload calendar data">Refresh</button>
+    <button id="csv" type="button" title="Export the filtered entries as CSV">CSV</button>
+    <button id="settings" type="button" title="People, groups, filter profiles, data source">Settings</button>
+  </header>
+
+  <div class="tv-legend" id="legend" role="group" aria-label="Status filter"></div>
+  <div class="tv-status" id="status" role="status" aria-live="polite"></div>
+
+  <main class="tv-main">
+    <div class="tv-chart" id="chart" tabindex="0" aria-label="Team calendar chart"></div>
+    <div class="tv-table-wrap" id="tableWrap" hidden></div>
+  </main>
+  <div class="tv-tooltip" id="tooltip" role="tooltip" hidden></div>
+
+  <script type="module" src="teamview.js"></script>
+</body>
+</html>

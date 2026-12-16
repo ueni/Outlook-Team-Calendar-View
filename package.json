@@ -1,0 +1,17 @@
+{
+  "name": "outlook-teamview-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Edge/Chrome/Chromium extension: compressed team calendar (holidays/absences) for Outlook with groups and filter profiles",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "pack": "node tools/pack.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.2.0"
+  }
+}

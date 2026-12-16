@@ -1,0 +1,116 @@
+// Configuration model + persistence (chrome.storage.local).
+
+export const CONFIG_KEY = 'teamviewConfig';
+
+export function uid(prefix = 'id') {
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function defaultProfile(overrides = {}) {
+  return {
+    id: uid('prof'),
+    name: 'Holidays / absences',
+    groupIds: [],              // empty = all groups
+    statuses: ['oof'],
+    minHours: 4,               // ignore short blocks
+    includeKeywords: '',
+    excludeKeywords: '',
+    unknownSubject: 'keep',    // keep | drop entries without visible subject when include keywords are set
+    workdayStart: 8,
+    workdayEnd: 17,
+    showWeekends: false,
+    hideEmpty: false,
+    granularity: 'day',        // day | week
+    rangeWeeks: 12,
+    startOffsetWeeks: 0,       // relative to current week
+    ...overrides,
+  };
+}
+
+export function demoConfig() {
+  const names = [
+    ['Anna Becker', 'Dev'], ['Ben Schulz', 'Dev'], ['Clara Wagner', 'Dev'], ['David Hoffmann', 'Dev'],
+    ['Eva Koch', 'Dev'], ['Felix Richter', 'QA'], ['Greta Klein', 'QA'], ['Hannes Wolf', 'QA'],
+    ['Ida Neumann', 'PM'], ['Jonas Schwarz', 'PM'], ['Klara Zimmermann', 'PM'], ['Lukas Braun', 'Dev'],
+  ];
+  const persons = names.map(([name]) => ({
+    id: uid('p'), name, email: `${name.toLowerCase().replace(/\s+/g, '.')}@example.com`,
+  }));
+  const groupOf = (t) => persons.filter((_, i) => names[i][1] === t).map((p) => p.id);
+  const groups = [
+    { id: uid('g'), name: 'Development', memberIds: groupOf('Dev'), minAvailable: 3 },
+    { id: uid('g'), name: 'Quality Assurance', memberIds: groupOf('QA'), minAvailable: 2 },
+    { id: uid('g'), name: 'Project Management', memberIds: groupOf('PM'), minAvailable: 1 },
+  ];
+  const holidays = defaultProfile();
+  const all = defaultProfile({
+    name: 'All availability',
+    statuses: ['oof', 'busy', 'workingElsewhere', 'tentative'],
+    minHours: 0, rangeWeeks: 4,
+  });
+  const devWeeks = defaultProfile({
+    name: 'Dev team – quarter by week',
+    groupIds: [groups[0].id], granularity: 'week', rangeWeeks: 26,
+  });
+  return {
+    version: 1,
+    source: { type: 'demo' },
+    persons, groups, profiles: [holidays, all, devWeeks], activeProfileId: holidays.id,
+  };
+}
+
+/** Make sure a (possibly imported / older) config has all fields. */
+export function normalizeConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') return demoConfig();
+  const out = {
+    version: 1,
+    source: { type: cfg.source?.type === 'owa' ? 'owa' : 'demo' },
+    persons: Array.isArray(cfg.persons) ? cfg.persons.filter((p) => p && p.email).map((p) => ({
+      id: p.id || uid('p'), name: p.name || p.email, email: String(p.email).trim(),
+    })) : [],
+    groups: Array.isArray(cfg.groups) ? cfg.groups.map((g) => ({
+      id: g.id || uid('g'), name: g.name || 'Group', memberIds: Array.isArray(g.memberIds) ? g.memberIds : [],
+      minAvailable: Number(g.minAvailable) || 0,
+    })) : [],
+    profiles: Array.isArray(cfg.profiles) && cfg.profiles.length
+      ? cfg.profiles.map((p) => defaultProfile({ ...p, id: p.id || uid('prof') }))
+      : [defaultProfile()],
+    activeProfileId: cfg.activeProfileId,
+  };
+  const ids = new Set(out.persons.map((p) => p.id));
+  out.groups.forEach((g) => { g.memberIds = g.memberIds.filter((id) => ids.has(id)); });
+  if (!out.profiles.some((p) => p.id === out.activeProfileId)) out.activeProfileId = out.profiles[0].id;
+  return out;
+}
+
+/**
+ * Parse a pasted person list. Accepts lines like
+ *   "Anna Becker <anna@x.com>", "anna@x.com", "Anna Becker; anna@x.com", "anna@x.com, Anna Becker"
+ */
+export function parsePersons(text) {
+  const out = [];
+  for (const raw of String(text).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/[^\s<>,;"]+@[^\s<>,;"]+/);
+    if (!m) continue;
+    const email = m[0];
+    const name = line.replace(m[0], '').replace(/[<>;,"\t]/g, ' ').replace(/\s+/g, ' ').trim();
+    out.push({ email, name: name || email.split('@')[0] });
+  }
+  return out;
+}
+
+export async function loadConfig() {
+  const r = await chrome.storage.local.get(CONFIG_KEY);
+  if (!r[CONFIG_KEY]) {
+    const cfg = demoConfig();
+    await saveConfig(cfg);
+    return cfg;
+  }
+  return normalizeConfig(r[CONFIG_KEY]);
+}
+
+export async function saveConfig(cfg) {
+  await chrome.storage.local.set({ [CONFIG_KEY]: normalizeConfig(cfg) });
+}

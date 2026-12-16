@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Outlook Team Calendar View",
+  "short_name": "Team View",
+  "version": "0.1.0",
+  "description": "Compressed team calendar for Outlook on the web: absences/holidays of many people, grouped, with filter profiles.",
+  "minimum_chrome_version": "111",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://outlook.office.com/*",
+    "https://outlook.office365.com/*",
+    "https://outlook.cloud.microsoft/*"
+  ],
+  "background": { "service_worker": "src/background.js", "type": "module" },
+  "action": { "default_popup": "src/popup/popup.html", "default_title": "Team calendar" },
+  "options_page": "src/options/options.html",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "content_scripts": [
+    {
+      "matches": ["https://outlook.office.com/*", "https://outlook.office365.com/*", "https://outlook.cloud.microsoft/*"],
+      "js": ["src/content/owa-bridge.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://outlook.office.com/*", "https://outlook.office365.com/*", "https://outlook.cloud.microsoft/*"],
+      "js": ["src/content/outlook.js"],
+      "css": ["src/content/outlook.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/teamview/*", "src/lib/*", "src/providers/*", "icons/*"],
+      "matches": ["https://outlook.office.com/*", "https://outlook.office365.com/*", "https://outlook.cloud.microsoft/*"]
+    }
+  ]
+}

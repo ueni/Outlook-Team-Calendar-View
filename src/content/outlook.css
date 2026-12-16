@@ -1,0 +1,19 @@
+#tv-launch {
+  position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
+  font: 600 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 10px 14px; border-radius: 8px; border: 0; cursor: pointer;
+  background: #257de0; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+#tv-launch:hover { background: #2370cd; }
+#tv-launch:focus-visible { outline: 2px solid #191919; outline-offset: 2px; }
+.tv-overlay {
+  position: fixed; inset: 24px; z-index: 2147483001; display: flex; flex-direction: column;
+  background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,.35);
+}
+.tv-overlay-bar {
+  display: flex; justify-content: space-between; align-items: center; padding: 6px 12px;
+  font: 600 13px system-ui, -apple-system, "Segoe UI", sans-serif; background: #f9f9f9; color: #191919;
+  border-bottom: 1px solid #e7e7e7;
+}
+.tv-overlay-bar button { border: 0; background: transparent; font-size: 16px; cursor: pointer; color: #191919; }
+.tv-overlay iframe { flex: 1; border: 0; width: 100%; }

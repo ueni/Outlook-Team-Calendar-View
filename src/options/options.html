@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team calendar – Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Team calendar – Settings</h1>
+    <span id="saved" class="saved" role="status" aria-live="polite"></span>
+    <button id="openView" type="button" class="primary">Open team view</button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="source" aria-selected="true">Data source</button>
+    <button role="tab" data-tab="people">People</button>
+    <button role="tab" data-tab="groups">Groups</button>
+    <button role="tab" data-tab="profiles">Filter profiles</button>
+    <button role="tab" data-tab="backup">Import / export</button>
+  </nav>
+
+  <section id="tab-source" class="panel">
+    <h2>Data source</h2>
+    <label class="radio"><input type="radio" name="source" value="owa">
+      <span><b>Outlook on the web (your session)</b><br>
+      Uses the same availability service the Outlook web app uses for its scheduling assistant. No app registration needed.
+      Keep an Outlook tab (outlook.office.com) open and signed in; reload it once after installing the extension.</span></label>
+    <label class="radio"><input type="radio" name="source" value="demo">
+      <span><b>Demo data</b><br>Generated sample entries to try the view without an account.</span></label>
+    <p><button id="checkOwa" type="button">Check Outlook connection</button> <span id="owaStatus"></span></p>
+    <p class="hint">What you see for a colleague depends on their calendar sharing: by default you get free/busy and out-of-office times;
+      subjects are only visible when they share details with you. Private entries never show a subject.</p>
+  </section>
+
+  <section id="tab-people" class="panel" hidden>
+    <h2>People <span id="peopleCount" class="muted"></span></h2>
+    <div class="cols">
+      <div>
+        <table class="grid" id="peopleTable">
+          <thead><tr><th>Name</th><th>Email</th><th>Groups</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="side">
+        <h3>Add people</h3>
+        <p class="hint">One per line. Paste straight from an Outlook To/CC field works too:<br>
+          <code>Anna Becker &lt;anna.becker@firma.de&gt;</code></p>
+        <textarea id="bulk" rows="8" placeholder="Name &lt;email@company.com&gt;"></textarea>
+        <label>Add to group <select id="bulkGroup"><option value="">— none —</option></select></label>
+        <button id="bulkAdd" type="button" class="primary">Add</button>
+        <span id="bulkMsg" class="muted"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-groups" class="panel" hidden>
+    <h2>Groups</h2>
+    <p class="hint">A person can be in several groups. "Minimum available" marks days where fewer members are available (▲ in the chart).</p>
+    <div id="groups"></div>
+    <button id="addGroup" type="button">+ Add group</button>
+  </section>
+
+  <section id="tab-profiles" class="panel" hidden>
+    <h2>Filter profiles</h2>
+    <p class="hint">A profile decides which groups, entry types and time range the chart shows. Switch profiles in the team view toolbar.</p>
+    <div id="profiles"></div>
+    <button id="addProfile" type="button">+ Add profile</button>
+  </section>
+
+  <section id="tab-backup" class="panel" hidden>
+    <h2>Import / export</h2>
+    <p>Share your groups and profiles with colleagues as a JSON file.</p>
+    <p><button id="export" type="button">Export configuration</button>
+       <label class="file">Import configuration <input id="import" type="file" accept="application/json,.json"></label></p>
+    <p><button id="resetDemo" type="button" class="danger">Reset to demo configuration</button></p>
+  </section>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>
