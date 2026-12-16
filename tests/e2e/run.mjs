@@ -174,24 +174,65 @@ try {
     });
   });
 
-  await step('settings page: add people, group, profile', async () => {
+  await step('settings drawer: teams (paste, add, remove, new team)', async () => {
+    await page.click('#settings');
+    await page.waitForSelector('#settingsDrawer.open');
+    await page.waitForSelector('.s-item[data-team]');
+    await page.screenshot({ path: `${OUT}/settings-teams.png` });
+    // paste a list into the first team
+    await page.click('#tPasteToggle');
+    await page.type('#tPaste', 'Zoe Test <zoe.test@example.com>\nYann Test <yann@example.com>');
+    await page.click('#tPasteAdd');
+    await page.waitForFunction(() => /2 added/.test(document.querySelector('#tPasteMsg').textContent));
+    // add one by typing an address + Enter (demo source: no directory)
+    await page.type('#tSearch', 'Xavier Test <xavier@example.com>');
+    await page.waitForSelector('#tSuggest .s-suggest-item');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => [...document.querySelectorAll('.s-member-mail')].some((x) => x.textContent === 'xavier@example.com'));
+    // remove one
+    const before = await page.$$eval('#tMembers .s-member', (x) => x.length);
+    await page.click('#tMembers [data-remove]');
+    await page.waitForFunction((n) => document.querySelectorAll('#tMembers .s-member').length === n - 1, {}, before);
+    // new team + rename
+    await page.click('#tNew');
+    await page.waitForSelector('#tName');
+    await page.evaluate(() => { const i = document.querySelector('#tName'); i.value = 'Ops'; i.dispatchEvent(new Event('input')); });
+    await page.waitForFunction(() => [...document.querySelectorAll('.s-item-name')].some((x) => x.textContent === 'Ops'));
+    await new Promise((r) => setTimeout(r, 600));
+    const cfg = await page.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
+    assert.equal(cfg.groups.length, 4);
+    assert.equal(cfg.groups[0].memberIds.length, 8); // 6 + 3 - 1
+    assert.equal(cfg.persons.length, 14);            // removed person (only in that team) dropped
+    // main view updated live (Ops is empty -> not shown, 4 group rows not required)
+    await page.waitForFunction(() => document.querySelectorAll('.tv-row.person').length >= 14);
+  });
+
+  await step('settings drawer: views + general', async () => {
+    await page.click('.s-nav [data-section="views"]');
+    await page.waitForSelector('#vName');
+    await page.click('[data-vstatus="busy"]');
+    await page.click('.s-seg[data-seg="granularity"] [data-val="week"]');
+    await page.screenshot({ path: `${OUT}/settings-views.png` });
+    await page.waitForFunction(() => document.querySelectorAll('.h-week').length > 0 && !document.querySelector('.h-day'));
+    await page.click('.s-seg[data-seg="granularity"] [data-val="day"]');
+    await page.click('[data-vstatus="busy"]');
+    await page.click('.s-nav [data-section="general"]');
+    await page.waitForSelector('#gTheme');
+    await page.click('#gTheme [data-val="dark"]');
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    await page.screenshot({ path: `${OUT}/settings-general-dark.png` });
+    await page.click('#gTheme [data-val="auto"]');
+    await page.click('.s-nav [data-section="backup"]');
+    await page.screenshot({ path: `${OUT}/settings-backup.png` });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
+  });
+
+  await step('options page forwards to the settings drawer', async () => {
     const opt = await browser.newPage();
-    watch(opt, 'options');
-    await opt.goto(`${base}/src/options/options.html#people`);
-    await opt.waitForSelector('#peopleTable tbody tr');
-    await opt.type('#bulk', 'Zoe Test <zoe.test@example.com>\nYann Test <yann@example.com>');
-    await opt.select('#bulkGroup', await opt.$eval('#bulkGroup option:nth-child(2)', (o) => o.value));
-    await opt.click('#bulkAdd');
-    await opt.waitForFunction(() => document.querySelector('#bulkMsg').textContent.startsWith('2 added'));
-    await opt.screenshot({ path: `${OUT}/settings-people.png`, fullPage: true });
-    await opt.click('[data-tab="groups"]');
-    await opt.screenshot({ path: `${OUT}/settings-groups.png` });
-    await opt.click('[data-tab="profiles"]');
-    await opt.screenshot({ path: `${OUT}/settings-profiles.png` });
-    await new Promise((r) => setTimeout(r, 500));
-    const cfg = await opt.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
-    assert.equal(cfg.persons.length, 14);
-    assert.equal(cfg.groups[0].memberIds.length, 8);
+    await opt.goto(`${base}/src/options/options.html`);
+    await opt.waitForSelector('#settingsDrawer.open', { timeout: 10000 });
+    assert.match(opt.url(), /teamview\.html\?settings=1/);
     await opt.close();
   });
 
@@ -268,29 +309,42 @@ try {
     await frame.waitForFunction(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig.calendar.weekStartDay === 0, { timeout: 10000 });
     await owa.screenshot({ path: `${OUT}/outlook-overlay.png` });
 
-    // Import from Outlook calendar groups (settings page, Outlook tab still open)
-    const opt = await browser.newPage();
-    watch(opt, 'options-import');
-    await opt.goto(`${base}/src/options/options.html#import`);
-    await opt.click('#impLoad');
-    await opt.waitForSelector('#impGroups input[data-g]');
-    await opt.click('#impGroups input[data-g="Team: WEBER Johann"]');
-    await opt.click('#impGroups input[data-g="Kalender von Personen"]');
-    await opt.waitForFunction(() => document.querySelectorAll('#impList tbody input[data-k]').length === 5); // 4 + KRAUSE, WEBER deduped
-    await opt.click('#impList input[data-k="ozturk selin"]'); // deselect one
-    await opt.evaluate(() => { document.querySelector('#impNewName').value = 'Team Weber'; });
-    await opt.screenshot({ path: `${OUT}/settings-import.png`, fullPage: true });
-    await opt.click('#impGo');
-    await opt.waitForFunction(() => /assigned/.test(document.querySelector('#impResult').textContent), { timeout: 15000 });
-    const resultText = await opt.$eval('#impResult', (x) => x.textContent);
-    assert.match(resultText, /4 assigned to "Team Weber"/);
-    await new Promise((r) => setTimeout(r, 500));
-    const cfg2 = await opt.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
+    // Import from Outlook calendar groups inside the overlay's settings drawer
+    await frame.click('#settings');
+    await frame.waitForSelector('#settingsDrawer.open');
+    await frame.click('#tImport');
+    await frame.waitForSelector('.s-chip[data-g="Team: WEBER Johann"]', { timeout: 15000 });
+    await frame.click('.s-chip[data-g="Team: WEBER Johann"]');
+    await frame.waitForSelector('.s-chip[data-g="Kalender von Personen"]');
+    await frame.click('.s-chip[data-g="Kalender von Personen"]');
+    await frame.waitForFunction(() => document.querySelectorAll('input[data-k]').length === 5); // WEBER deduped
+    await frame.click('input[data-k="ozturk selin"]');
+    await frame.evaluate(() => { const i = document.querySelector('#iNewName'); i.value = 'Team Weber'; i.dispatchEvent(new Event('input')); });
+    await owa.screenshot({ path: `${OUT}/settings-import.png` });
+    await frame.click('#iGo');
+    await frame.waitForSelector('.s-banner', { timeout: 15000 });
+    assert.match(await frame.$eval('.s-banner', (x) => x.textContent), /4 added to “Team Weber”/);
+    // directory search (FindPeople) adds a person by name
+    await frame.type('#tSearch', 'Krause Finn');
+    await frame.waitForSelector('#tSuggest .s-suggest-item:not([disabled])', { timeout: 10000 });
+    await frame.click('#tSuggest .s-suggest-item:not([disabled])');
+    await frame.waitForFunction(() => document.querySelectorAll('#tMembers .s-member').length === 5);
+    await owa.screenshot({ path: `${OUT}/settings-import-done.png` });
+    await new Promise((r) => setTimeout(r, 600));
+    const cfg2 = await frame.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
     const team = cfg2.groups.find((g) => g.name === 'Team Weber');
     const members = team.memberIds.map((id) => cfg2.persons.find((p) => p.id === id));
-    assert.deepEqual(members.map((m) => m.email).sort(), ['brandt.tobias@example.com', 'finn.krause@example.com', 'johann.weber@example.com', 'strauß.lena@example.com']);
-    await opt.screenshot({ path: `${OUT}/settings-import-done.png`, fullPage: true });
-    await opt.close();
+    assert.deepEqual(members.map((m) => m.email).sort(), ['brandt.tobias@example.com', 'finn.krause@example.com', 'johann.weber@example.com', 'krause.finn@example.com', 'strauß.lena@example.com']);
+    await frame.click('#sClose');
+
+    // "Open team view" from the toolbar popup must not open a new tab when Outlook is open
+    await owa.click('.tv-overlay-bar button'); // close overlay first
+    await owa.waitForFunction(() => !document.querySelector('.tv-overlay'));
+    const tabsBefore = (await browser.pages()).length;
+    const res = await page.evaluate(() => chrome.runtime.sendMessage({ type: 'openTeamView' }));
+    assert.equal(res.result.where, 'outlook');
+    await owa.waitForSelector('.tv-overlay iframe');
+    assert.equal((await browser.pages()).length, tabsBefore, 'no new tab');
     await owa.close();
   });
 

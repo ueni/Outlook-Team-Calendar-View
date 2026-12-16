@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Team calendar</title>
   <link rel="stylesheet" href="teamview.css">
+  <link rel="stylesheet" href="settings.css">
 </head>
 <body class="viz-root">
   <header class="app-bar" role="toolbar" aria-label="Team calendar">
@@ -81,6 +82,24 @@
     <div class="tv-table-wrap" id="tableWrap" hidden></div>
   </main>
   <div class="tv-tooltip" id="tooltip" role="tooltip" hidden></div>
+
+  <div class="s-backdrop" id="settingsBackdrop" hidden></div>
+  <aside class="s-drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="sTitle" hidden>
+    <header class="s-head">
+      <h2 id="sTitle">Settings</h2>
+      <span class="s-saved" id="sSaved" role="status" aria-live="polite"></span>
+      <fluent-button id="sClose" size="small" appearance="subtle" icon-only aria-label="Close settings" title="Close (Esc)"><span data-icon="dismiss"></span></fluent-button>
+    </header>
+    <div class="s-main">
+      <nav class="s-nav" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" data-section="teams"><span data-icon="team"></span>Teams</button>
+        <button type="button" role="tab" data-section="views"><span data-icon="views"></span>Views</button>
+        <button type="button" role="tab" data-section="general"><span data-icon="settings"></span>General</button>
+        <button type="button" role="tab" data-section="backup"><span data-icon="backup"></span>Backup</button>
+      </nav>
+      <div class="s-body"></div>
+    </div>
+  </aside>
 
   <script type="module" src="teamview.js"></script>
 </body>

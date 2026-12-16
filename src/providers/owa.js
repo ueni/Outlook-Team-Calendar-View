@@ -200,3 +200,12 @@ export function pickPerson(json, name) {
   const hit = exact || list[0];
   return { email: hit.EmailAddress.EmailAddress, displayName: hit.DisplayName || name, uncertain: !exact && list.length > 1 };
 }
+
+/** FindPeople response -> [{ name, email }] */
+export function peopleFromFindPeople(json) {
+  const seen = new Set();
+  return (json?.Body?.ResultSet || [])
+    .filter((p) => p.EmailAddress?.EmailAddress)
+    .map((p) => ({ name: p.DisplayName || p.EmailAddress.Name || p.EmailAddress.EmailAddress, email: p.EmailAddress.EmailAddress }))
+    .filter((p) => { const k = p.email.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+}

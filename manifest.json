@@ -4,7 +4,7 @@
   "short_name": "Team View",
   "version": "0.1.0",
   "description": "Compressed team calendar for Outlook on the web: absences/holidays of many people, grouped, with filter profiles.",
-  "minimum_chrome_version": "111",
+  "minimum_chrome_version": "116",
   "permissions": ["storage"],
   "host_permissions": [
     "https://outlook.office.com/*",

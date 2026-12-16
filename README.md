@@ -19,19 +19,24 @@ group definitions, with switchable **filter profiles**.
 - Fluent 2 UI (Fluent UI Web Components, the design system Outlook uses), light / dark / auto theme.
 - Density S/M/L, table view, CSV export, config import/export (share groups with colleagues).
 - "Team view" button inside Outlook's calendar (overlay), or open it as a full tab from the toolbar icon.
-- **Import from Outlook**: Settings → *Import from Outlook* → load the calendar groups from Outlook's left pane
-  (e.g. `Team: WEBER Johann`, `Kalender von Personen`) → tick one or more groups → entries are merged and
-  de-duplicated, filter/select them → assign to an existing or new team. Email addresses come from Outlook's
-  calendar folder data or, for names only, from Outlook's directory lookup (`FindPeople`).
+- **Settings as a panel inside the view** (also inside the Outlook overlay) – no extra tabs:
+  - *Teams*: pick a team, add people by typing a name (company directory search) or pasting addresses, remove with ×,
+    minimum staffing. **Import from Outlook**: choose calendar groups from Outlook's left pane (e.g. `Team: WEBER Johann`),
+    entries are merged/de-duplicated, pick people, add to a new or existing team. Missing email addresses are
+    resolved via Outlook's directory lookup (`FindPeople`).
+  - *Views* (saved filters): teams, entry types, entry rules, layout; rarely used options under *Advanced*.
+  - *General*: data source with live connection check, calendar weeks, theme. *Backup*: export/import/reset.
+- **Opening never spawns extra tabs**: the toolbar button switches to your Outlook tab and opens the overlay there;
+  without Outlook it focuses an existing team-view tab and only opens one if none exists.
 
 ## Install (developer mode)
 
 1. `edge://extensions` or `chrome://extensions` → enable **Developer mode**.
 2. **Load unpacked** → select this folder.
 3. Open Outlook on the web (`https://outlook.office.com/calendar`), sign in, **reload the tab once**.
-4. Extension icon → **Settings** → *Data source*: choose **Outlook on the web** → *Check Outlook connection*.
-5. *Import from Outlook* to take over your calendar groups, or add people by hand (paste an Outlook To-line).
-6. Adjust groups (minimum staffing) and filter profiles.
+4. Extension icon → **Settings** → *General*: choose **Outlook on the web** (the connection is checked right there).
+5. *Teams* → **Import from Outlook** to take over your calendar groups, or add people by name.
+6. Adjust minimum staffing per team and the views.
 
 The extension starts with **demo data** so you can try it without an account.
 
@@ -51,9 +56,10 @@ session headers stay inside the Outlook page.
 | `src/content/outlook.js` | isolated content script: relays messages, adds the *Team view* button + overlay |
 | `src/background.js` | finds the Outlook tab, splits requests (≤ 42 days, ≤ 20 people per call), demo provider |
 | `src/providers/owa.js` | `GetUserAvailabilityInternal` (body wrapped as `{request: …}`), `GetCalendarFolders`, `FindPeople`; parsing + merging |
-| `src/options/import.js` | *Import from Outlook* tab |
+| `src/teamview/settings.js` | settings drawer (teams, import, views, general, backup) |
+| `src/options/` | forwards the browser's "Extension options" entry to the settings drawer |
 | `src/lib/engine.js` | pure logic: filters, per-day aggregation, columns, merged runs, group aggregates |
-| `src/teamview/` | chart UI · `src/options/` settings · `src/popup/` toolbar popup |
+| `src/teamview/` | chart UI + settings · `src/popup/` toolbar popup |
 
 Verified against Outlook on the web (`outlook.cloud.microsoft`, Dec 2026): availability, calendar folders,
 people lookup and the calendar-pane DOM (`li[aria-label=<group>] [role=option]`). These are internal Outlook

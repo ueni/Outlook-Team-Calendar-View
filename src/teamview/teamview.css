@@ -35,6 +35,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
   font-family: var(--fontFamilyBase, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif);

@@ -1,7 +1,7 @@
 import { demoEntries } from './providers/demo.js';
 import {
   buildAvailabilityRequest, buildCalendarFoldersRequest, buildFindPeopleRequest, dedupe, mergeCalendarGroups,
-  parseAvailabilityResponse, parseCalendarFolders, pickPerson, planJobs,
+  parseAvailabilityResponse, parseCalendarFolders, peopleFromFindPeople, pickPerson, planJobs,
 } from './providers/owa.js';
 
 const TEAMVIEW = 'src/teamview/teamview.html';
@@ -79,6 +79,39 @@ async function resolvePeople(names, senderTab) {
   return out;
 }
 
+/**
+ * Show the team view without opening new tabs when possible:
+ * 1) Outlook tab open -> focus it and open the in-page overlay,
+ * 2) a team view tab exists -> focus it,
+ * 3) otherwise open one tab.
+ */
+async function openTeamView(settings) {
+  const focus = async (tab) => {
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+  };
+  const outlook = (await chrome.tabs.query({ url: OUTLOOK_URLS }))
+    .sort((a, b) => (b.active - a.active) || (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
+  if (outlook) {
+    try {
+      const r = await chrome.tabs.sendMessage(outlook.id, { type: 'openOverlay', settings });
+      if (r?.ok) { await focus(outlook); return { where: 'outlook' }; }
+    } catch { /* content script not ready (tab not reloaded) - fall through */ }
+  }
+  const url = chrome.runtime.getURL(TEAMVIEW);
+  // getContexts needs no "tabs" permission; skip the overlay iframe (embedded=1).
+  const ctx = (await chrome.runtime.getContexts({ contextTypes: ['TAB'] }))
+    .find((c) => c.documentUrl?.startsWith(url) && !c.documentUrl.includes('embedded=1') && c.tabId >= 0);
+  const existing = ctx && await chrome.tabs.get(ctx.tabId).catch(() => null);
+  if (existing) {
+    await focus(existing);
+    if (settings) chrome.runtime.sendMessage({ type: 'showSettings' }).catch(() => {});
+    return { where: 'tab' };
+  }
+  await chrome.tabs.create({ url: settings ? `${url}?settings=1` : url });
+  return { where: 'new' };
+}
+
 async function handle(msg, sender) {
   switch (msg.type) {
     case 'fetchSchedule': {
@@ -108,15 +141,19 @@ async function handle(msg, sender) {
     case 'owaResolvePeople':
       return resolvePeople(msg.names, sender.tab);
     case 'openTeamView':
-      await chrome.tabs.create({ url: chrome.runtime.getURL(TEAMVIEW) });
-      return { ok: true };
+      return openTeamView(!!msg.settings);
+    case 'owaFindPeople': {
+      const tab = await findOutlookTab(sender.tab);
+      const json = await bridge(tab, 'owa', { action: 'FindPeople', body: buildFindPeopleRequest(msg.query, 8) });
+      return peopleFromFindPeople(json);
+    }
     default:
       throw new Error(`Unknown message ${msg.type}`);
   }
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg?.type === 'owaBridge') return false; // meant for content scripts
+  if (['owaBridge', 'showSettings', 'openOverlay', 'scrapeCalendarPane'].includes(msg?.type)) return false; // meant for pages/content scripts
   handle(msg, sender).then(
     (result) => sendResponse({ ok: true, result }),
     (err) => sendResponse({ ok: false, error: String(err?.message || err) }),

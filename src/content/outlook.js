@@ -50,6 +50,11 @@
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg?.type === 'openOverlay') {
+      openOverlay(!!msg.settings);
+      sendResponse({ ok: true });
+      return false;
+    }
     if (msg?.type === 'scrapeCalendarPane') {
       scrapeCalendarPane().then(
         (result) => sendResponse({ ok: true, result }),
@@ -67,16 +72,23 @@
 
   // ---- UI: floating button + overlay -------------------------------------
   let overlay = null;
-  function toggleOverlay() {
+  function openOverlay(settings) {
+    if (overlay) {
+      if (settings) overlay.querySelector('iframe').contentWindow.postMessage({ channel: 'teamview-ui', op: 'showSettings' }, '*');
+      return;
+    }
+    toggleOverlay(settings);
+  }
+  function toggleOverlay(settings) {
     if (overlay) { overlay.remove(); overlay = null; return; }
     overlay = document.createElement('div');
     overlay.className = 'tv-overlay';
     overlay.innerHTML = '<div class="tv-overlay-bar"><span>Team calendar</span><button type="button" aria-label="Close team view">✕</button></div>';
     const frame = document.createElement('iframe');
-    frame.src = chrome.runtime.getURL('src/teamview/teamview.html?embedded=1');
+    frame.src = chrome.runtime.getURL(`src/teamview/teamview.html?embedded=1${settings === true ? '&settings=1' : ''}`);
     frame.title = 'Team calendar';
     overlay.appendChild(frame);
-    overlay.querySelector('button').addEventListener('click', toggleOverlay);
+    overlay.querySelector('button').addEventListener('click', () => toggleOverlay());
     document.body.appendChild(overlay);
   }
   function ensureButton() {
@@ -86,7 +98,7 @@
     b.type = 'button';
     b.textContent = 'Team view';
     b.title = 'Show compressed team calendar (absences)';
-    b.addEventListener('click', toggleOverlay);
+    b.addEventListener('click', () => toggleOverlay());
     document.body.appendChild(b);
   }
   function syncButton() {

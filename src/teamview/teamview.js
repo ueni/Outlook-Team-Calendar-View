@@ -1,6 +1,7 @@
 import '../vendor/fluent.js';
 import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
+import { initSettings } from './settings.js';
 import { loadConfig, saveConfig, CONFIG_KEY, normalizeConfig, normalizeCalendar } from '../lib/config.js';
 import {
   STATUSES, STATUS_LABELS, buildColumns, buildRows, computeDayCells, matchEntry, quickFilter, tableRows, toCsv,
@@ -44,9 +45,13 @@ function range() {
   return { start, end: addDays(start, 7 * p.rangeWeeks) };
 }
 
-let lastSaved = '';
+// Our own writes: storage change events for them must not reload the config (they can arrive
+// out of order when several saves happen quickly).
+const ownWrites = new Set();
 async function persist() {
-  lastSaved = JSON.stringify(normalizeConfig(state.config));
+  const json = JSON.stringify(normalizeConfig(state.config));
+  ownWrites.add(json);
+  if (ownWrites.size > 50) ownWrites.delete(ownWrites.values().next().value);
   await saveConfig(state.config);
 }
 async function persistProfile(patch) {
@@ -226,7 +231,7 @@ function wireToolbar() {
     refresh();
   });
   $('#refresh').addEventListener('click', () => refresh(true));
-  $('#settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
+  $('#settings').addEventListener('click', () => settings.open());
   $('#csv').addEventListener('click', exportCsv);
   $('#theme').addEventListener('click', async () => {
     const order = ['auto', 'light', 'dark'];
@@ -290,7 +295,7 @@ function renderChart(model) {
   if (!state.config.persons.length || !state.config.groups.length) {
     chart.innerHTML = `<div class="tv-empty">No people or groups configured yet.<br>
       <fluent-button appearance="primary" id="goSettings">Open settings</fluent-button></div>`;
-    $('#goSettings').onclick = () => chrome.runtime.openOptionsPage();
+    $('#goSettings').onclick = () => settings.open('teams');
     return;
   }
   if (!rows.length) {
@@ -512,6 +517,22 @@ function wireChart() {
   });
 }
 
+// ---- settings drawer (no separate tab) ------------------------------------------
+let settingsTimer;
+const settings = initSettings({
+  getConfig: () => state.config,
+  setConfig: (c) => { state.config = normalizeConfig(c); },
+  send,
+  onChange: (opts = {}) => {
+    if (opts.view) state.navStart = null;
+    clearTimeout(settingsTimer);
+    settingsTimer = setTimeout(async () => {
+      await persist();
+      refresh();
+    }, opts.reload || opts.view ? 0 : 250);
+  },
+});
+
 // ---- boot --------------------------------------------------------------------
 async function main() {
   state.config = await loadConfig();
@@ -520,11 +541,16 @@ async function main() {
   wireChart();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !changes[CONFIG_KEY]) return;
-    if (JSON.stringify(changes[CONFIG_KEY].newValue) === lastSaved) return; // our own write
+    const json = JSON.stringify(changes[CONFIG_KEY].newValue);
+    if (ownWrites.has(json) || json === JSON.stringify(normalizeConfig(state.config))) return; // our own write
     state.config = normalizeConfig(changes[CONFIG_KEY].newValue);
     applyTheme(state.config.ui.theme);
     refresh();
   });
+  // Open settings on request: ?settings=1, toolbar popup (runtime message), Outlook overlay (postMessage).
+  chrome.runtime.onMessage.addListener((msg) => { if (msg?.type === 'showSettings' && !document.body.classList.contains('embedded')) settings.open(); });
+  window.addEventListener('message', (e) => { if (e.data?.channel === 'teamview-ui' && e.data.op === 'showSettings') settings.open(); });
+  if (new URLSearchParams(location.search).get('settings')) settings.open();
   await refresh();
   if (await syncOutlookCalendar()) refresh();
 }
