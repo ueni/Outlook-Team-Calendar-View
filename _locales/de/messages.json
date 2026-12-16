@@ -1,6 +1,15 @@
 {
-  "extName": { "message": "Outlook Team Calendar View", "description": "Name der Erweiterung (Produktname, nicht übersetzt)" },
-  "extShortName": { "message": "Teamansicht" },
-  "extDescription": { "message": "Kompakter Teamkalender für Outlook im Web: Abwesenheiten und Urlaube vieler Personen, nach Teams gruppiert, mit gespeicherten Ansichten." },
-  "actionTitle": { "message": "Teamkalender" }
+  "extName": {
+    "message": "Outlook Team Calendar View",
+    "description": "Name der Erweiterung (Produktname, nicht übersetzt)"
+  },
+  "extShortName": {
+    "message": "Teamansicht"
+  },
+  "extDescription": {
+    "message": "Kompakter Teamkalender für Outlook im Web: Abwesenheiten und Urlaube vieler Personen, nach Teams gruppiert, mit Filteransichten."
+  },
+  "actionTitle": {
+    "message": "Teamkalender"
+  }
 }

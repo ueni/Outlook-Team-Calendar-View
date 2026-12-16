@@ -12,7 +12,8 @@
     "build:vendor": "node tools/build-vendor.mjs",
     "screenshots": "node tools/screenshots.mjs",
     "pack": "node tools/pack.mjs",
-    "version:set": "node tools/set-version.mjs"
+    "version:set": "node tools/set-version.mjs",
+    "store:assets": "node tools/store-assets.mjs"
   },
   "devDependencies": {
     "@fluentui/tokens": "^1.0.0-alpha.25",
