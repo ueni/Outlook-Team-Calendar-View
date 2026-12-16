@@ -42,6 +42,8 @@ the background attaches the new content script to open Outlook tabs; the orphane
 | `npm run test:e2e` | loads the extension in Chromium (puppeteer-core), checks the chart, team bar, settings, and the full Outlook path against a mocked Outlook; screenshots in `test-output/` |
 | `npm run build:vendor` | rebuilds `src/vendor/fluent.js` with esbuild after updating `@fluentui/*` |
 | `npm run icons` | renders `icons/*.svg` to `icons/icon{16,32,48,128}.png` and `doc/images/logo.png` |
+| `npm run pack` | builds `dist/outlook-team-calendar-view-v<version>.zip` (installable / store upload) |
+| `npm run version:set -- 1.2.3` | sets the version in `manifest.json`, `package.json`, `package-lock.json` (`--check 1.2.3` only verifies) |
 | `npm run screenshots` | regenerates the documentation screenshots in `doc/images/` (demo data and fictional names only) |
 
 The browser defaults to `/snap/bin/chromium`. Override it with `CHROME_PATH=…` for the tests, or `CHROMIUM=…` for
@@ -58,3 +60,23 @@ icons and screenshots. `HEADFUL=1 npm run test:e2e` shows the browser while the 
 - Every visible text goes through `t('key')` from `src/lib/i18n.js` (static markup: `data-i18n` / `data-i18n-attr`).
   Add each new key to **both** `en` and `de`; a unit test checks that keys, placeholders and plural forms match.
   The Outlook content script (`src/content/outlook.js`) has its own small `TEXTS` table, because it is not a module.
+
+## Releases
+
+Releases are built by [`.github/workflows/release.yml`](../.github/workflows/release.yml):
+
+- **From GitHub:** *Actions → Release → Run workflow* and enter the new version, for example `0.2.0`. The workflow sets the
+  version, commits "Release v0.2.0" to the branch, creates the tag `v0.2.0`, runs the unit tests, builds the zip and
+  publishes a GitHub release with generated release notes and install instructions.
+- **From your machine:** set the version, commit, then push a tag:
+
+  ```bash
+  npm run version:set -- 0.2.0
+  git commit -am "Release v0.2.0"
+  git tag -a v0.2.0 -m "Release v0.2.0"
+  git push && git push origin v0.2.0
+  ```
+
+  The workflow refuses to release if the tag and the manifest version differ.
+
+If the branch is protected, allow GitHub Actions to push to it, or use the tag-based way.

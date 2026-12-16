@@ -1,0 +1,95 @@
+name: Release
+
+# Two ways to release:
+#  1. Actions → Release → "Run workflow" with a version (e.g. 0.2.0): sets the version in manifest.json /
+#     package.json, commits, tags v0.2.0, then builds and publishes the GitHub release.
+#  2. Push a tag yourself: git tag v0.2.0 && git push origin v0.2.0 (manifest version must match the tag).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (major.minor.patch, e.g. 0.2.0)'
+        required: true
+        type: string
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set version, commit and tag (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.version }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like 1.2.3 (got '$VERSION')"; exit 1
+          fi
+          if [[ "${GITHUB_REF}" != refs/heads/* ]]; then
+            echo "::error::Run the workflow from a branch, not from a tag"; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::Tag v$VERSION already exists"; exit 1
+          fi
+          node tools/set-version.mjs "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then git commit -am "Release v$VERSION"; fi
+          git tag -a "v$VERSION" -m "Release v$VERSION"
+          git push origin "HEAD:$BRANCH" "v$VERSION"
+          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
+
+      - name: Use pushed tag
+        if: github.event_name == 'push'
+        run: echo "TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+
+      - name: Check version matches tag
+        run: node tools/set-version.mjs --check "${TAG#v}"
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Build extension package
+        run: npm run pack
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Outlook Team Calendar View ${{ env.TAG }}
+          generate_release_notes: true
+          files: dist/*.zip
+          body: |
+            ## Install
+
+            1. Download **outlook-team-calendar-view-${{ env.TAG }}.zip** below and extract it.
+            2. Open `edge://extensions` or `chrome://extensions` and switch on **Developer mode**.
+            3. Click **Load unpacked** and select the extracted folder.
+            4. Open Outlook on the web, sign in, and reload the tab once.
+
+            Updating: replace the folder's contents with the new version and click ↻ on the extension.
+            See the [user guide](https://github.com/${{ github.repository }}/blob/${{ env.TAG }}/doc/user-guide.md).

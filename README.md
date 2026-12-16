@@ -42,9 +42,10 @@ Outlook Team Calendar View turns the calendars you can already see in Outlook in
 
 ### 1. Install (2 minutes)
 
-1. Download or clone this repository.
+1. Download the latest **[release](https://github.com/ueni/Outlook-Team-Calendar-View/releases/latest)** zip and extract it,
+   or clone this repository.
 2. Open `edge://extensions` or `chrome://extensions`, then switch on **Developer mode**.
-3. Click **Load unpacked** and select the repository folder.
+3. Click **Load unpacked** and select the extracted (or cloned) folder.
 4. Open [Outlook on the web](https://outlook.office.com/calendar), sign in, and **reload the tab once**.
 
 > The extension starts with **demo data**, so you can look around before connecting anything.
