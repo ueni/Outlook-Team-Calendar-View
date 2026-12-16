@@ -19,6 +19,7 @@
   --today: #191919;
   /* sequential blue for group heatmap */
   --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #0f4a96;
+  --seq-ink-1: #191919; --seq-ink-2: #191919; --seq-ink-3: #191919; --seq-ink-4: #ffffff; --seq-ink-5: #ffffff; --seq-ink-6: #ffffff;
   --accent: #257de0;
 }
 @media (prefers-color-scheme: dark) {
@@ -31,6 +32,7 @@
     --on-oof: #fff; --on-busy: #fff; --on-workingElsewhere: #fff; --on-tentative: #0b0b0b;
     --today: #efefef;
     --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #b6d5f8;
+    --seq-ink-1: #efefef; --seq-ink-2: #efefef; --seq-ink-3: #ffffff; --seq-ink-4: #0b0b0b; --seq-ink-5: #0b0b0b; --seq-ink-6: #0b0b0b;
     --accent: #338ced;
   }
 }

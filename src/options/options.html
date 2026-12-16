@@ -15,6 +15,7 @@
 
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="source" aria-selected="true">Data source</button>
+    <button role="tab" data-tab="import">Import from Outlook</button>
     <button role="tab" data-tab="people">People</button>
     <button role="tab" data-tab="groups">Groups</button>
     <button role="tab" data-tab="profiles">Filter profiles</button>
@@ -32,6 +33,44 @@
     <p><button id="checkOwa" type="button">Check Outlook connection</button> <span id="owaStatus"></span></p>
     <p class="hint">What you see for a colleague depends on their calendar sharing: by default you get free/busy and out-of-office times;
       subjects are only visible when they share details with you. Private entries never show a subject.</p>
+  </section>
+
+  <section id="tab-import" class="panel" hidden>
+    <h2>Import from Outlook calendars</h2>
+    <p class="hint">Reads the calendar list in Outlook's left pane (e.g. "Team: …" groups) plus your shared/added calendars.
+      Keep an Outlook tab with the calendar open.</p>
+    <p><button id="impLoad" type="button" class="primary">Load calendar groups from Outlook</button> <span id="impStatus" class="muted" role="status"></span></p>
+
+    <div id="impStep1" hidden>
+      <h3>1. Select Outlook groups</h3>
+      <div id="impGroups" class="checks imp-groups"></div>
+    </div>
+
+    <div id="impStep2" hidden>
+      <h3>2. Select entries <span id="impCount" class="muted"></span></h3>
+      <div class="imp-tools">
+        <input id="impFilter" type="search" placeholder="Filter entries…" aria-label="Filter entries">
+        <button id="impAll" type="button">Select all shown</button>
+        <button id="impNone" type="button">Select none</button>
+        <label class="muted"><input id="impHideKnown" type="checkbox"> Hide people already configured</label>
+      </div>
+      <div class="imp-list-wrap">
+        <table class="grid" id="impList">
+          <thead><tr><th></th><th>Name</th><th>From group(s)</th><th>Email</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="impStep3" hidden>
+      <h3>3. Assign to team</h3>
+      <div class="imp-tools">
+        <select id="impTarget" aria-label="Target team"></select>
+        <input id="impNewName" placeholder="New team name" aria-label="New team name">
+        <button id="impGo" type="button" class="primary">Import</button>
+      </div>
+      <div id="impResult" role="status"></div>
+    </div>
   </section>
 
   <section id="tab-people" class="panel" hidden>

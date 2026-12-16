@@ -40,3 +40,14 @@ textarea { width: 100%; resize: vertical; }
 .file { display: inline-block; border: 1px solid var(--axis); border-radius: 6px; padding: 5px 9px; cursor: pointer; background: var(--card); }
 .ok { color: #006c10; } .err { color: var(--danger); }
 @media (prefers-color-scheme: dark) { .ok { color: #53c556; } }
+
+.imp-groups { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; gap: 6px 18px; }
+.imp-groups .n { color: var(--muted); }
+.imp-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.imp-tools input[type=search] { width: 240px; }
+.imp-list-wrap { max-height: 420px; overflow: auto; border-radius: 8px; }
+#impList td.g { color: var(--muted); font-size: 12px; }
+#impList td.e { color: var(--muted); font-size: 12px; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--axis); color: var(--muted); }
+#impResult { margin-top: 10px; }
+#impResult ul { margin: 4px 0; }

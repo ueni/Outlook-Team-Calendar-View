@@ -1,5 +1,8 @@
 import { demoEntries } from './providers/demo.js';
-import { buildAvailabilityRequest, dedupe, parseAvailabilityResponse, planJobs } from './providers/owa.js';
+import {
+  buildAvailabilityRequest, buildCalendarFoldersRequest, buildFindPeopleRequest, dedupe, mergeCalendarGroups,
+  parseAvailabilityResponse, parseCalendarFolders, pickPerson, planJobs,
+} from './providers/owa.js';
 
 const TEAMVIEW = 'src/teamview/teamview.html';
 export const OUTLOOK_URLS = ['https://outlook.office.com/*', 'https://outlook.office365.com/*', 'https://outlook.cloud.microsoft/*'];
@@ -40,6 +43,42 @@ async function fetchOwa(persons, start, end, tabId) {
   return { entries: dedupe(entries), errors: [...new Set(errors)] };
 }
 
+async function calendarGroups(senderTab) {
+  const tab = await findOutlookTab(senderTab);
+  let dom = [];
+  let domError = null;
+  try {
+    const r = await chrome.tabs.sendMessage(tab, { type: 'scrapeCalendarPane' });
+    if (r?.ok) dom = r.result; else domError = r?.error;
+  } catch (e) { domError = String(e.message || e); }
+  const api = parseCalendarFolders(await bridge(tab, 'owa', { action: 'GetCalendarFolders', body: buildCalendarFoldersRequest() }));
+  return {
+    groups: mergeCalendarGroups(dom.filter((g) => !g.collapsed), api),
+    collapsed: dom.filter((g) => g.collapsed).map((g) => g.name),
+    onCalendarPage: dom.length > 0,
+    domError,
+  };
+}
+
+async function resolvePeople(names, senderTab) {
+  const tab = await findOutlookTab(senderTab);
+  const out = new Array(names.length);
+  let next = 0;
+  async function worker() {
+    while (next < names.length) {
+      const i = next++;
+      try {
+        const json = await bridge(tab, 'owa', { action: 'FindPeople', body: buildFindPeopleRequest(names[i]) });
+        out[i] = { name: names[i], ...(pickPerson(json, names[i]) || { email: null }) };
+      } catch (e) {
+        out[i] = { name: names[i], email: null, error: String(e.message || e) };
+      }
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return out;
+}
+
 async function handle(msg, sender) {
   switch (msg.type) {
     case 'fetchSchedule': {
@@ -55,6 +94,10 @@ async function handle(msg, sender) {
         return { tab: false, error: String(e.message || e) };
       }
     }
+    case 'owaCalendarGroups':
+      return calendarGroups(sender.tab);
+    case 'owaResolvePeople':
+      return resolvePeople(msg.names, sender.tab);
     case 'openTeamView':
       await chrome.tabs.create({ url: chrome.runtime.getURL(TEAMVIEW) });
       return { ok: true };

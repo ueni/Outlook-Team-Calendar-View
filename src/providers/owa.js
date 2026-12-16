@@ -11,8 +11,9 @@ export function utcString(ms) {
 export const MAX_DAYS = 42;   // Exchange availability window limit
 export const MAX_PEOPLE = 20; // keep requests small
 
+// Verified against Outlook on the web (Dec 2026): the JSON request must be wrapped in { request: ... }.
 export function buildAvailabilityRequest(emails, startMs, endMs) {
-  return {
+  return { request: {
     __type: 'GetUserAvailabilityInternalJsonRequest:#Exchange',
     Header: {
       __type: 'JsonRequestHeaders:#Exchange',
@@ -37,7 +38,7 @@ export function buildAvailabilityRequest(emails, startMs, endMs) {
         RequestedView: 'Detailed',
       },
     },
-  };
+  } };
 }
 
 const STATUS_MAP = {
@@ -115,4 +116,87 @@ export function dedupe(entries) {
     seen.add(k);
     return true;
   });
+}
+
+// ---- calendar list import ------------------------------------------------------
+
+const HDR_UTC = {
+  __type: 'JsonRequestHeaders:#Exchange',
+  RequestServerVersion: 'V2018_01_08',
+  TimeZoneContext: { __type: 'TimeZoneContext:#Exchange', TimeZoneDefinition: { __type: 'TimeZoneDefinitionType:#Exchange', Id: 'UTC' } },
+};
+
+export function buildCalendarFoldersRequest() {
+  return { __type: 'GetCalendarFoldersJsonRequest:#Exchange', Header: HDR_UTC, Body: { __type: 'GetCalendarFoldersRequest:#Exchange' } };
+}
+
+/** -> [{ name, entries: [{ name, email|null }] }] */
+export function parseCalendarFolders(json) {
+  return (json?.CalendarGroups || []).map((g) => ({
+    name: g.GroupName || '',
+    entries: (g.Calendars || []).map((c) => ({
+      name: c.OwnerName || c.SharedOwnerName || c.CalendarName || '',
+      calendarName: c.CalendarName || '',
+      email: c.OwnerEmailAddress || c.SharedOwnerEmailAddress || null,
+    })).filter((e) => e.name),
+  }));
+}
+
+export function normName(s) {
+  return String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/**
+ * Merge calendar groups seen in the Outlook page (DOM, names only, includes e.g. "Team: …" groups)
+ * with those from GetCalendarFolders (with emails). Entries de-duplicated per group by name.
+ */
+export function mergeCalendarGroups(domGroups, apiGroups) {
+  const emailByName = new Map();
+  for (const g of apiGroups) for (const e of g.entries) if (e.email) {
+    emailByName.set(normName(e.name), e.email);
+    if (e.calendarName) emailByName.set(normName(e.calendarName), e.email);
+  }
+  const byName = new Map();
+  const add = (g, source) => {
+    const key = normName(g.name);
+    let m = byName.get(key);
+    if (!m) byName.set(key, (m = { name: g.name, sources: [], entries: [] }));
+    if (!m.sources.includes(source)) m.sources.push(source);
+    for (const e of g.entries) {
+      const k = normName(e.name);
+      const known = m.entries.find((x) => normName(x.name) === k);
+      const email = e.email || emailByName.get(k) || null;
+      if (known) { known.email = known.email || email; continue; }
+      m.entries.push({ name: e.name, email });
+    }
+  };
+  domGroups.forEach((g) => add(g, 'page'));
+  apiGroups.forEach((g) => add(g, 'api'));
+  return [...byName.values()].filter((g) => g.entries.length);
+}
+
+export function buildFindPeopleRequest(query, max = 5) {
+  return {
+    __type: 'FindPeopleJsonRequest:#Exchange',
+    Header: HDR_UTC,
+    Body: {
+      __type: 'FindPeopleRequest:#Exchange',
+      IndexedPageItemView: { __type: 'IndexedPageView:#Exchange', BasePoint: 'Beginning', Offset: 0, MaxEntriesReturned: max },
+      QueryString: query,
+      ParentFolderId: { __type: 'TargetFolderId:#Exchange', BaseFolderId: { __type: 'DistinguishedFolderId:#Exchange', Id: 'directory' } },
+      PersonaShape: { __type: 'PersonaResponseShape:#Exchange', BaseShape: 'Default' },
+      ShouldResolveOneOffEmailAddress: false,
+    },
+  };
+}
+
+/** Pick the directory entry for a calendar display name. -> { email, displayName, uncertain } | null */
+export function pickPerson(json, name) {
+  const list = (json?.Body?.ResultSet || []).filter((p) => p.EmailAddress?.EmailAddress);
+  if (!list.length) return null;
+  const n = normName(name);
+  const exact = list.find((p) => [p.DisplayName, p.DisplayNameLastFirst, p.DisplayNameFirstLast, p.FileAs, p.EmailAddress?.Name]
+    .some((x) => normName(x) === n));
+  const hit = exact || list[0];
+  return { email: hit.EmailAddress.EmailAddress, displayName: hit.DisplayName || name, uncertain: !exact && list.length > 1 };
 }

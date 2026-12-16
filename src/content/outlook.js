@@ -23,7 +23,40 @@
     });
   }
 
+  // Calendar list in Outlook's left pane: <li aria-label="Group name"> … [role=option] entries.
+  function calendarName(opt) {
+    const t = opt.getAttribute('title') || '';
+    const m = t.match(/[„“"«‚'](.+?)[“”"»‘']/);
+    if (m) return m[1].trim();
+    const div = opt.querySelector('div');
+    return (div || opt).textContent.trim();
+  }
+  async function scrapeCalendarPane() {
+    // Expand the pane's "show all" link if present (only changes the list's display).
+    const more = [...document.querySelectorAll('button, a, [role=button], [role=link]')]
+      .find((x) => /^(Alle anzeigen|Show all|Alle Kalender anzeigen)$/i.test(x.textContent.trim()));
+    if (more) { more.click(); await new Promise((r) => setTimeout(r, 1200)); }
+    const groups = [];
+    for (const li of document.querySelectorAll('li[aria-label]')) {
+      const opts = li.querySelectorAll('[role=option]');
+      if (!li.querySelector('[role=listbox]') && !opts.length) {
+        groups.push({ name: li.getAttribute('aria-label'), entries: [], collapsed: true });
+        continue;
+      }
+      const entries = [...opts].map((o) => ({ name: calendarName(o), email: null })).filter((e) => e.name);
+      groups.push({ name: li.getAttribute('aria-label'), entries });
+    }
+    return groups;
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg?.type === 'scrapeCalendarPane') {
+      scrapeCalendarPane().then(
+        (result) => sendResponse({ ok: true, result }),
+        (err) => sendResponse({ ok: false, error: String(err?.message || err) }),
+      );
+      return true;
+    }
     if (msg?.type !== 'owaBridge') return false;
     bridge(msg.op, msg.args).then(
       (result) => sendResponse({ ok: true, result }),

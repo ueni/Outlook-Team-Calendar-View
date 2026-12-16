@@ -131,13 +131,27 @@ try {
             const s = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + dayOffset));
             return { Start: s.toISOString().slice(0, 19), End: new Date(+s + len * 86400000).toISOString().slice(0, 19), FreeBusyType: 'OOF', Subject: 'Urlaub' };
           };
-          const Responses = body.Body.MailboxDataArray.map((m, i) => ({ ResponseClass: 'Success', CalendarView: { Items: [mk(i % 5, 1 + (i % 4))] } }));
+          const Responses = body.request.Body.MailboxDataArray.map((m, i) => ({ ResponseClass: 'Success', CalendarView: { Items: [mk(i % 5, 1 + (i % 4))] } }));
           return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ Body: { Responses } }) });
+        }
+        if (h.action === 'GetCalendarFolders') {
+          return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ CalendarGroups: [
+            { GroupName: 'Kalender von Personen', Calendars: [
+              { OwnerName: 'WEBER Johann', OwnerEmailAddress: 'johann.weber@example.com', CalendarName: 'WEBER Johann' },
+              { OwnerName: 'KRAUSE Finn', OwnerEmailAddress: 'finn.krause@example.com', CalendarName: 'KRAUSE Finn' }] }] }) });
+        }
+        if (h.action === 'FindPeople') {
+          const q = JSON.parse(req.postData()).Body.QueryString;
+          const ResultSet = /holidays/i.test(q) ? [] : [{ DisplayName: q, EmailAddress: { EmailAddress: `${q.toLowerCase().replace(/\s+/g, '.')}@example.com`, Name: q } }];
+          return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ Body: { ResultSet } }) });
         }
         return req.respond({ status: 200, contentType: 'application/json', body: '{}' });
       }
       if (u.startsWith('https://outlook.office.com/')) {
-        return req.respond({ status: 200, contentType: 'text/html', body: `<!DOCTYPE html><html><body><h1>Mock Outlook calendar</h1>
+        const opt = (n) => `<div role="option" title="Kalender „${n}“ auswählen"><span><i></i><div>${n}</div></span></div>`;
+        const grp = (name, names) => `<li aria-label="${name}"><button>${name}</button><div role="listbox">${names.map(opt).join('')}</div></li>`;
+        return req.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><h1>Mock Outlook calendar</h1>
+          <ul>${grp('Meine Kalender', ['Kalender', 'Germany holidays'])}${grp('Team: WEBER Johann', ['WEBER Johann', 'OZTURK Selin', 'BRANDT Tobias', 'STRAUß Lena'])}${grp('Kalender von Personen', ['WEBER Johann', 'KRAUSE Finn'])}</ul>
           <script>fetch('/owa/service.svc?action=GetFolder', { method: 'POST', headers: { authorization: 'Bearer MOCKTOKEN', action: 'GetFolder' } });</script></body></html>` });
       }
       return req.continue();
@@ -166,6 +180,30 @@ try {
     assert.ok(availabilityCalls > 0, 'availability endpoint called');
     assert.ok(sawAuth, 'captured Outlook auth header was reused');
     await owa.screenshot({ path: `${OUT}/outlook-overlay.png` });
+
+    // Import from Outlook calendar groups (settings page, Outlook tab still open)
+    const opt = await browser.newPage();
+    watch(opt, 'options-import');
+    await opt.goto(`${base}/src/options/options.html#import`);
+    await opt.click('#impLoad');
+    await opt.waitForSelector('#impGroups input[data-g]');
+    await opt.click('#impGroups input[data-g="Team: WEBER Johann"]');
+    await opt.click('#impGroups input[data-g="Kalender von Personen"]');
+    await opt.waitForFunction(() => document.querySelectorAll('#impList tbody input[data-k]').length === 5); // 4 + KRAUSE, WEBER deduped
+    await opt.click('#impList input[data-k="ozturk selin"]'); // deselect one
+    await opt.evaluate(() => { document.querySelector('#impNewName').value = 'Team Weber'; });
+    await opt.screenshot({ path: `${OUT}/settings-import.png`, fullPage: true });
+    await opt.click('#impGo');
+    await opt.waitForFunction(() => /assigned/.test(document.querySelector('#impResult').textContent), { timeout: 15000 });
+    const resultText = await opt.$eval('#impResult', (x) => x.textContent);
+    assert.match(resultText, /4 assigned to "Team Weber"/);
+    await new Promise((r) => setTimeout(r, 500));
+    const cfg2 = await opt.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
+    const team = cfg2.groups.find((g) => g.name === 'Team Weber');
+    const members = team.memberIds.map((id) => cfg2.persons.find((p) => p.id === id));
+    assert.deepEqual(members.map((m) => m.email).sort(), ['brandt.tobias@example.com', 'finn.krause@example.com', 'johann.weber@example.com', 'strauß.lena@example.com']);
+    await opt.screenshot({ path: `${OUT}/settings-import-done.png`, fullPage: true });
+    await opt.close();
     await owa.close();
   });
 

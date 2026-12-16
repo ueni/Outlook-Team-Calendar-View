@@ -247,7 +247,7 @@ function renderChart(model) {
         const lvl = heatLevel(a.absent, a.total);
         if (!lvl && !a.below) return;
         const txt = fs ? (a.below ? '<span class="tv-warn">▲</span>' : (Number.isInteger(a.absent) ? a.absent : a.absent.toFixed(1))) : '';
-        const color = lvl >= 4 ? '#fff' : 'var(--text-primary)';
+        const color = lvl ? `var(--seq-ink-${lvl})` : 'var(--text-primary)';
         cells += `<div class="tv-heatcell${a.below ? ' below' : ''}" style="left:${i * colW + 1}px;width:${colW - 2}px;background:${lvl ? `var(--seq-${lvl})` : 'transparent'};color:${color}">${txt}</div>`;
       });
       html += `<div class="tv-row group${collapsed ? ' collapsed' : ''}" data-row="${ri}" data-group="${esc(r.group.id)}">

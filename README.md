@@ -13,6 +13,10 @@ group definitions, with switchable **filter profiles**.
   working-day hours (half-day detection), days/weeks, range, weekends, "only people with entries".
 - Density S/M/L, people search, table view, CSV export, config import/export (share groups with colleagues).
 - "Team view" button inside Outlook's calendar (overlay), or open it as a full tab from the toolbar icon.
+- **Import from Outlook**: Settings → *Import from Outlook* → load the calendar groups from Outlook's left pane
+  (e.g. `Team: WEBER Johann`, `Kalender von Personen`) → tick one or more groups → entries are merged and
+  de-duplicated, filter/select them → assign to an existing or new team. Email addresses come from Outlook's
+  calendar folder data or, for names only, from Outlook's directory lookup (`FindPeople`).
 
 ## Install (developer mode)
 
@@ -20,7 +24,8 @@ group definitions, with switchable **filter profiles**.
 2. **Load unpacked** → select this folder.
 3. Open Outlook on the web (`https://outlook.office.com/calendar`), sign in, **reload the tab once**.
 4. Extension icon → **Settings** → *Data source*: choose **Outlook on the web** → *Check Outlook connection*.
-5. Add people (paste from an Outlook To-line works), create groups, adjust profiles.
+5. *Import from Outlook* to take over your calendar groups, or add people by hand (paste an Outlook To-line).
+6. Adjust groups (minimum staffing) and filter profiles.
 
 The extension starts with **demo data** so you can try it without an account.
 
@@ -39,9 +44,14 @@ session headers stay inside the Outlook page.
 | `src/content/owa-bridge.js` | MAIN-world script in the Outlook page: remembers the auth headers Outlook sends to `/owa/service.svc`, runs availability calls on request |
 | `src/content/outlook.js` | isolated content script: relays messages, adds the *Team view* button + overlay |
 | `src/background.js` | finds the Outlook tab, splits requests (≤ 42 days, ≤ 20 people per call), demo provider |
-| `src/providers/owa.js` | builds `GetUserAvailabilityInternal` requests, parses responses |
+| `src/providers/owa.js` | `GetUserAvailabilityInternal` (body wrapped as `{request: …}`), `GetCalendarFolders`, `FindPeople`; parsing + merging |
+| `src/options/import.js` | *Import from Outlook* tab |
 | `src/lib/engine.js` | pure logic: filters, per-day aggregation, columns, merged runs, group aggregates |
 | `src/teamview/` | chart UI · `src/options/` settings · `src/popup/` toolbar popup |
+
+Verified against Outlook on the web (`outlook.cloud.microsoft`, Dec 2026): availability, calendar folders,
+people lookup and the calendar-pane DOM (`li[aria-label=<group>] [role=option]`). These are internal Outlook
+interfaces; if Microsoft changes them, `src/providers/owa.js` / `scrapeCalendarPane` in `src/content/outlook.js` are the places to adapt.
 
 ## Tests
 

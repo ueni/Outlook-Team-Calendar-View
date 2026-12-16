@@ -2,12 +2,14 @@ import {
   defaultProfile, demoConfig, loadConfig, normalizeConfig, parsePersons, saveConfig, uid,
 } from '../lib/config.js';
 import { STATUSES, STATUS_LABELS } from '../lib/engine.js';
+import { initImport } from './import.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let cfg;
 let saveTimer;
+let importer;
 
 function save(rerender = false) {
   clearTimeout(saveTimer);
@@ -259,6 +261,7 @@ function wireBackup() {
 }
 
 function renderAll() {
+  importer?.refresh();
   renderSource();
   renderPeople();
   renderGroups();
@@ -280,6 +283,7 @@ async function main() {
   wireGroups();
   wireProfiles();
   wireBackup();
+  importer = initImport(() => cfg, save);
 }
 
 main();
