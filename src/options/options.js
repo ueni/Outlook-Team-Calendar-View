@@ -1,4 +1,8 @@
+import '../vendor/fluent.js';
+import { applyTheme } from '../lib/theme.js';
+import { calFromOutlook } from '../lib/dates.js';
 import {
+  normalizeCalendar,
   defaultProfile, demoConfig, loadConfig, normalizeConfig, parsePersons, saveConfig, uid,
 } from '../lib/config.js';
 import { STATUSES, STATUS_LABELS } from '../lib/engine.js';
@@ -47,6 +51,45 @@ async function checkOwa() {
   }
   el.className = 'ok';
   el.textContent = '✓ Connected to your Outlook session.';
+}
+
+// ---- calendar weeks + appearance ---------------------------------------------
+const WEEKDAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
+function renderCalendar() {
+  const c = cfg.calendar;
+  document.querySelectorAll('input[name=calMode]').forEach((r) => { r.checked = r.value === c.mode; });
+  $('#calWeekStart').value = String(c.weekStartDay);
+  $('#calFirstWeek').value = c.firstWeekOfYear;
+  $('#calWorkDays').innerHTML = WEEKDAYS.map(([d, l]) => `<label><input type="checkbox" data-wd="${d}" ${c.workDays & (1 << d) ? 'checked' : ''}>${l}</label>`).join('');
+  const manual = c.mode === 'manual';
+  document.querySelectorAll('.cal-form select, .cal-form input').forEach((el) => { el.disabled = !manual; });
+  $('#theme').value = cfg.ui.theme;
+}
+async function readOutlookCalendar() {
+  $('#calStatus').className = 'muted';
+  $('#calStatus').textContent = 'Reading…';
+  const res = await chrome.runtime.sendMessage({ type: 'owaUserOptions' });
+  if (!res?.ok) { $('#calStatus').className = 'err'; $('#calStatus').textContent = res?.error || 'Failed'; return; }
+  const c = calFromOutlook(res.result);
+  cfg.calendar = normalizeCalendar({ ...cfg.calendar, weekStartDay: c.weekStartDay, firstWeekOfYear: c.firstWeekOfYear, workDays: c.workDays });
+  $('#calStatus').className = 'ok';
+  $('#calStatus').textContent = '✓ Taken from Outlook.';
+  save(true);
+}
+function wireCalendar() {
+  document.querySelectorAll('input[name=calMode]').forEach((r) => r.addEventListener('change', () => {
+    cfg.calendar.mode = r.value; save(true);
+    if (r.value === 'outlook' && cfg.source.type === 'owa') readOutlookCalendar();
+  }));
+  $('#calWeekStart').addEventListener('change', (e) => { cfg.calendar.weekStartDay = Number(e.target.value); save(); });
+  $('#calFirstWeek').addEventListener('change', (e) => { cfg.calendar.firstWeekOfYear = e.target.value; save(); });
+  $('#calWorkDays').addEventListener('change', (e) => {
+    const d = Number(e.target.dataset.wd);
+    cfg.calendar.workDays = e.target.checked ? cfg.calendar.workDays | (1 << d) : cfg.calendar.workDays & ~(1 << d);
+    save();
+  });
+  $('#calRead').addEventListener('click', readOutlookCalendar);
+  $('#theme').addEventListener('change', (e) => { cfg.ui.theme = e.target.value; applyTheme(cfg.ui.theme); save(); });
 }
 
 // ---- people ------------------------------------------------------------------
@@ -263,6 +306,7 @@ function wireBackup() {
 function renderAll() {
   importer?.refresh();
   renderSource();
+  renderCalendar();
   renderPeople();
   renderGroups();
   renderProfiles();
@@ -270,7 +314,9 @@ function renderAll() {
 
 async function main() {
   cfg = await loadConfig();
+  applyTheme(cfg.ui.theme);
   renderAll();
+  wireCalendar();
   document.querySelectorAll('[role=tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   showTab(location.hash.slice(1) || 'source');
   document.querySelectorAll('input[name=source]').forEach((r) => r.addEventListener('change', () => {

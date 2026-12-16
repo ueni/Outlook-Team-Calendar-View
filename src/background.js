@@ -94,6 +94,15 @@ async function handle(msg, sender) {
         return { tab: false, error: String(e.message || e) };
       }
     }
+    case 'owaUserOptions': {
+      const tab = await findOutlookTab(sender.tab);
+      const json = await bridge(tab, 'owa', { action: 'GetOwaUserConfiguration', body: {} });
+      const uo = json?.UserOptions || {};
+      return {
+        WeekStartDay: uo.WeekStartDay, FirstWeekOfYear: uo.FirstWeekOfYear, ShowWeekNumbers: uo.ShowWeekNumbers,
+        WorkingHours: uo.WorkingHours, TimeZone: uo.TimeZone,
+      };
+    }
     case 'owaCalendarGroups':
       return calendarGroups(sender.tab);
     case 'owaResolvePeople':

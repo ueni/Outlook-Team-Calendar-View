@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <title>Team calendar</title>
   <style>
-    body { margin: 0; width: 240px; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #191919; background: #fff; }
-    @media (prefers-color-scheme: dark) { body { color: #efefef; background: #191919; } button { color: #efefef; background: #222; } }
+    body { margin: 0; width: 250px; font-family: var(--fontFamilyBase, "Segoe UI", system-ui, sans-serif); font-size: 13px; line-height: 1.4; color: var(--colorNeutralForeground1); background: var(--colorNeutralBackground1); }
     main { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
     h1 { font-size: 14px; margin: 0 0 2px; }
-    p { margin: 0; color: #888; }
-    button { font: inherit; padding: 7px 10px; border-radius: 6px; border: 1px solid #c2c2c2; background: #fff; cursor: pointer; text-align: left; }
-    button.primary { background: #257de0; border-color: #257de0; color: #fff; }
-    :focus-visible { outline: 2px solid #257de0; outline-offset: 1px; }
+    p { margin: 0; color: var(--colorNeutralForeground3); }
+    button { font: inherit; font-weight: 600; padding: 7px 10px; border-radius: var(--borderRadiusMedium, 4px); border: 1px solid var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1); cursor: pointer; text-align: left; }
+    button:hover { background: var(--colorNeutralBackground1Hover); }
+    button.primary { background: var(--colorBrandBackground); border-color: transparent; color: #fff; }
+    button.primary:hover { background: var(--colorBrandBackgroundHover); }
+    :focus-visible { outline: 2px solid var(--colorStrokeFocus2, #000); outline-offset: 1px; }
   </style>
 </head>
 <body>

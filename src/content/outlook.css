@@ -17,3 +17,10 @@
 }
 .tv-overlay-bar button { border: 0; background: transparent; font-size: 16px; cursor: pointer; color: #191919; }
 .tv-overlay iframe { flex: 1; border: 0; width: 100%; }
+@media (prefers-color-scheme: dark) {
+  .tv-overlay { background: #292929; }
+  .tv-overlay-bar { background: #1f1f1f; color: #fff; border-bottom-color: #3d3d3d; }
+  .tv-overlay-bar button { color: #fff; }
+}
+#tv-launch { background: #0f6cbd; border-radius: 4px; font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+#tv-launch:hover { background: #115ea3; }

@@ -7,55 +7,74 @@
   <link rel="stylesheet" href="teamview.css">
 </head>
 <body class="viz-root">
-  <header class="tv-toolbar" role="toolbar" aria-label="Team calendar filters">
-    <label class="tv-field">
-      <span>Profile</span>
-      <select id="profile"></select>
-    </label>
-    <div class="tv-nav" role="group" aria-label="Date navigation">
-      <button id="prev" type="button" title="Previous period" aria-label="Previous period">‹</button>
-      <button id="today" type="button">Today</button>
-      <button id="next" type="button" title="Next period" aria-label="Next period">›</button>
+  <header class="app-bar" role="toolbar" aria-label="Team calendar">
+    <div class="brand"><span class="brand-icon" data-icon="calendar"></span><span class="brand-text">Team calendar</span></div>
+
+    <fluent-dropdown id="profile" size="small" aria-label="Filter profile" title="Filter profile">
+      <fluent-listbox></fluent-listbox>
+    </fluent-dropdown>
+    <fluent-dropdown id="groups" size="small" multiple placeholder="All groups" aria-label="Groups shown" title="Groups shown">
+      <fluent-listbox></fluent-listbox>
+    </fluent-dropdown>
+
+    <span class="bar-sep" aria-hidden="true"></span>
+
+    <div class="nav" role="group" aria-label="Date navigation">
+      <fluent-button id="prev" size="small" appearance="subtle" icon-only aria-label="Previous period" title="Previous period"><span data-icon="chevronLeft"></span></fluent-button>
+      <fluent-button id="today" size="small">Today</fluent-button>
+      <fluent-button id="next" size="small" appearance="subtle" icon-only aria-label="Next period" title="Next period"><span data-icon="chevronRight"></span></fluent-button>
+      <label class="date-pill" title="Start date">
+        <input id="from" type="date" aria-label="Start date">
+      </label>
+      <fluent-dropdown id="range" size="small" aria-label="Range" title="Range">
+        <fluent-listbox>
+          <fluent-option value="2">2 weeks</fluent-option>
+          <fluent-option value="4">4 weeks</fluent-option>
+          <fluent-option value="8">8 weeks</fluent-option>
+          <fluent-option value="12">3 months</fluent-option>
+          <fluent-option value="26">6 months</fluent-option>
+          <fluent-option value="52">12 months</fluent-option>
+        </fluent-listbox>
+      </fluent-dropdown>
     </div>
-    <label class="tv-field">
-      <span>From</span>
-      <input id="from" type="date">
-    </label>
-    <label class="tv-field">
-      <span>Range</span>
-      <select id="range">
-        <option value="2">2 weeks</option>
-        <option value="4">4 weeks</option>
-        <option value="8">8 weeks</option>
-        <option value="12">3 months</option>
-        <option value="26">6 months</option>
-        <option value="52">12 months</option>
-      </select>
-    </label>
-    <div class="tv-seg" role="group" aria-label="Granularity">
-      <button type="button" data-gran="day">Days</button>
-      <button type="button" data-gran="week">Weeks</button>
+
+    <span class="spacer"></span>
+
+    <div class="seg" role="group" aria-label="Columns">
+      <fluent-toggle-button size="small" data-gran="day">Days</fluent-toggle-button>
+      <fluent-toggle-button size="small" data-gran="week">Weeks</fluent-toggle-button>
     </div>
-    <div class="tv-seg" role="group" aria-label="Density">
-      <button type="button" data-density="s" title="Compact">S</button>
-      <button type="button" data-density="m" title="Medium">M</button>
-      <button type="button" data-density="l" title="Large">L</button>
+    <div class="seg" role="group" aria-label="Density">
+      <fluent-toggle-button size="small" data-density="s" title="Compact">S</fluent-toggle-button>
+      <fluent-toggle-button size="small" data-density="m" title="Medium">M</fluent-toggle-button>
+      <fluent-toggle-button size="small" data-density="l" title="Large">L</fluent-toggle-button>
     </div>
-    <label class="tv-check"><input id="weekends" type="checkbox"> Weekends</label>
-    <label class="tv-check"><input id="hideEmpty" type="checkbox"> Only people with entries</label>
-    <input id="search" class="tv-search" type="search" placeholder="Filter people…" aria-label="Filter people by name">
-    <span class="tv-spacer"></span>
-    <div class="tv-seg" role="group" aria-label="View">
-      <button type="button" data-view="chart">Chart</button>
-      <button type="button" data-view="table">Table</button>
+    <div class="seg" role="group" aria-label="View">
+      <fluent-toggle-button size="small" data-view="chart" title="Chart"><span slot="start" data-icon="chart"></span>Chart</fluent-toggle-button>
+      <fluent-toggle-button size="small" data-view="table" title="Table"><span slot="start" data-icon="table"></span>Table</fluent-toggle-button>
     </div>
-    <button id="refresh" type="button" title="Reload calendar data">Refresh</button>
-    <button id="csv" type="button" title="Export the filtered entries as CSV">CSV</button>
-    <button id="settings" type="button" title="People, groups, filter profiles, data source">Settings</button>
+
+    <span class="bar-sep" aria-hidden="true"></span>
+
+    <fluent-button id="refresh" size="small" appearance="subtle" icon-only aria-label="Reload calendar data" title="Reload calendar data"><span data-icon="refresh"></span></fluent-button>
+    <fluent-button id="csv" size="small" appearance="subtle" icon-only aria-label="Export CSV" title="Export the filtered entries as CSV"><span data-icon="download"></span></fluent-button>
+    <fluent-button id="theme" size="small" appearance="subtle" icon-only aria-label="Theme" title="Theme: auto"><span data-icon="auto"></span></fluent-button>
+    <fluent-button id="settings" size="small" appearance="subtle" icon-only aria-label="Settings" title="People, groups, profiles, data source"><span data-icon="settings"></span></fluent-button>
   </header>
 
-  <div class="tv-legend" id="legend" role="group" aria-label="Status filter"></div>
-  <div class="tv-status" id="status" role="status" aria-live="polite"></div>
+  <div class="filter-bar" role="search">
+    <fluent-text-input id="q" size="small" control-size="small" type="search" placeholder="Filter people, groups or subjects…" aria-label="Quick filter">
+      <span slot="start" data-icon="search"></span>
+    </fluent-text-input>
+    <div class="chips" id="chips" role="group" aria-label="Entry types"></div>
+    <label class="switch-label"><fluent-switch id="weekends"></fluent-switch><span>Non-work days</span></label>
+    <label class="switch-label"><fluent-switch id="hideEmpty"></fluent-switch><span>Only with entries</span></label>
+    <fluent-button id="clear" size="small" appearance="transparent" hidden><span slot="start" data-icon="dismiss"></span>Clear filters</fluent-button>
+    <span class="spacer"></span>
+    <div class="legend" id="legend" aria-label="Legend"></div>
+  </div>
+
+  <div class="status-line" id="status" role="status" aria-live="polite"></div>
 
   <main class="tv-main">
     <div class="tv-chart" id="chart" tabindex="0" aria-label="Team calendar chart"></div>

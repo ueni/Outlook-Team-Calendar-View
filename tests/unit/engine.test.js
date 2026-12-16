@@ -95,3 +95,33 @@ test('parsePersons handles Outlook paste formats', () => {
 test('dayKey is local', () => {
   assert.equal(dayKey(new Date(2026, 11, 31, 23, 30)), '2026-12-31');
 });
+
+import { quickFilter } from '../../src/lib/engine.js';
+
+test('buildColumns aligns to Sunday start and marks month/week starts', () => {
+  const cal = { weekStartDay: 0, firstWeekOfYear: 'firstDay', workDays: 62 };
+  const cols = buildColumns(new Date(T(2026, 12, 16)), 3, 'day', true, cal);
+  assert.equal(cols[0].key, '2026-12-13');
+  assert.ok(cols.find((c) => c.key === '2027-01-01').monthStart);
+  assert.ok(cols.find((c) => c.key === '2026-12-20').weekStart);
+  assert.equal(cols.find((c) => c.key === '2026-12-27').week, 1);
+  const w = buildColumns(new Date(T(2026, 12, 16)), 3, 'week', false, { weekStartDay: 1, firstWeekOfYear: 'firstDay', workDays: 62 });
+  assert.deepEqual(w.map((c) => c.label), ['W51', 'W52', 'W1']);
+});
+
+test('quickFilter matches names, groups and subjects', () => {
+  const config = normalizeConfig({
+    persons: [{ id: 'a', name: 'Anna', email: 'a@x' }, { id: 'b', name: 'Ben', email: 'b@x' }],
+    groups: [{ id: 'g', name: 'Dev', memberIds: ['a', 'b'] }], profiles: [prof()],
+  });
+  const entries = [
+    { personId: 'a', subject: 'Urlaub' }, { personId: 'a', subject: 'Meeting' }, { personId: 'b', subject: 'Kur' },
+  ];
+  assert.equal(quickFilter(config, entries, '').personIds, null);
+  let r = quickFilter(config, entries, 'anna');
+  assert.deepEqual([...r.personIds], ['a']); assert.equal(r.entries.length, 2);
+  r = quickFilter(config, entries, 'urlaub');
+  assert.deepEqual([...r.personIds], ['a']); assert.equal(r.entries.length, 1);
+  r = quickFilter(config, entries, 'dev');
+  assert.equal(r.personIds.size, 2);
+});

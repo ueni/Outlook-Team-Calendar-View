@@ -2,7 +2,7 @@
 // No DOM / chrome APIs here so it can be unit tested in Node.
 
 import {
-  DAY_MS, addDays, dayKey, eachDay, isWeekend, isoWeek, overlapMs, startOfWeek,
+  DAY_MS, DEFAULT_CAL, addDays, dayKey, eachDay, isWorkDay, overlapMs, weekNumber, weekStart,
 } from './dates.js';
 
 export const STATUSES = ['oof', 'busy', 'workingElsewhere', 'tentative'];
@@ -84,36 +84,64 @@ export function computeDayCells(entries, rangeStart, rangeEnd, profile) {
 }
 
 /**
- * Build visible columns.
- * granularity 'day': one column per day (weekends dropped unless showWeekends).
- * granularity 'week': one column per ISO week.
+ * Build visible columns, aligned to the calendar's first day of week.
+ * granularity 'day': one column per day (non-work days dropped unless showWeekends).
+ * granularity 'week': one column per week.
+ * Every column carries weekIndex (for alternating week shading) and monthStart (month boundary line).
  */
-export function buildColumns(rangeStart, weeks, granularity, showWeekends) {
-  const start = startOfWeek(rangeStart);
+export function buildColumns(rangeStart, weeks, granularity, showWeekends, cal = DEFAULT_CAL) {
+  const start = weekStart(rangeStart, cal.weekStartDay);
   const cols = [];
   for (let w = 0; w < weeks; w++) {
     const ws = addDays(start, w * 7);
+    const wn = weekNumber(ws, cal);
     const days = [];
     for (let i = 0; i < 7; i++) {
       const d = addDays(ws, i);
-      if (!showWeekends && isWeekend(d)) continue;
+      if (!showWeekends && !isWorkDay(d, cal)) continue;
       days.push(d);
     }
     if (granularity === 'week') {
+      // label month by the majority of the week's days
+      const mid = addDays(ws, 3);
       cols.push({
         key: `W${dayKey(ws)}`, start: ws, end: addDays(ws, 7), days: days.map(dayKey),
-        label: `W${isoWeek(ws)}`, isWeekend: false, week: isoWeek(ws), month: ws.getMonth(),
+        label: `W${wn}`, isWeekend: false, week: wn, weekIndex: w, month: mid.getMonth(), year: mid.getFullYear(),
       });
     } else {
       for (const d of days) {
         cols.push({
           key: dayKey(d), start: d, end: addDays(d, 1), days: [dayKey(d)],
-          label: String(d.getDate()), isWeekend: isWeekend(d), week: isoWeek(d), month: d.getMonth(),
+          label: String(d.getDate()), isWeekend: !isWorkDay(d, cal), week: wn, weekIndex: w,
+          month: d.getMonth(), year: d.getFullYear(), weekday: d.getDay(),
         });
       }
     }
   }
+  cols.forEach((c, i) => {
+    const prev = cols[i - 1];
+    c.monthStart = !!prev && (prev.month !== c.month || prev.year !== c.year);
+    c.weekStart = !!prev && prev.weekIndex !== c.weekIndex;
+  });
   return cols;
+}
+
+/**
+ * Real-time quick filter. A person stays visible when the query matches their name, email
+ * or one of their groups (then all entries are shown), or when it matches entry subjects
+ * (then only those entries are shown).
+ * Returns { entries, personIds } – personIds null = no filter.
+ */
+export function quickFilter(config, entries, query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return { entries, personIds: null };
+  const groupsOf = new Map();
+  for (const g of config.groups) for (const id of g.memberIds) groupsOf.set(id, `${groupsOf.get(id) || ''} ${g.name}`);
+  const nameHit = new Set(config.persons
+    .filter((p) => `${p.name} ${p.email} ${groupsOf.get(p.id) || ''}`.toLowerCase().includes(q)).map((p) => p.id));
+  const kept = entries.filter((e) => nameHit.has(e.personId) || (e.subject || '').toLowerCase().includes(q));
+  const personIds = new Set([...nameHit, ...kept.map((e) => e.personId)]);
+  return { entries: kept, personIds };
 }
 
 /** Collapse a person's day cells into one value per column. */
@@ -165,7 +193,9 @@ export function toRuns(cells) {
  * Build the row model shown in the chart.
  * Returns [{type:'group', group, members, agg:[{absent,total,below}]}, {type:'person', person, groupId, cells, runs}]
  */
-export function buildRows(config, profile, cellsByPerson, columns, search = '') {
+export function buildRows(config, profile, cellsByPerson, columns, opts = {}) {
+  if (typeof opts === 'string') opts = { search: opts };
+  const { search = '', personIds = null, aggCells = cellsByPerson } = opts;
   const persons = new Map(config.persons.map((p) => [p.id, p]));
   const q = search.trim().toLowerCase();
   const groups = profile.groupIds?.length
@@ -181,12 +211,13 @@ export function buildRows(config, profile, cellsByPerson, columns, search = '') 
       const any = cells.some(Boolean);
       if (profile.hideEmpty && !any) continue;
       if (q && !`${p.name} ${p.email}`.toLowerCase().includes(q)) continue;
+      if (personIds && !personIds.has(p.id)) continue;
       personRows.push({ type: 'person', person: p, groupId: g.id, cells, runs: toRuns(cells) });
     }
-    if (!personRows.length && (q || profile.hideEmpty)) continue;
+    if (!personRows.length && (q || personIds || profile.hideEmpty)) continue;
 
     // Aggregate over ALL members (not just visible ones) so coverage numbers stay honest.
-    const allCells = members.map((p) => columnCells(cellsByPerson.get(p.id), columns));
+    const allCells = members.map((p) => columnCells(aggCells.get(p.id), columns));
     const total = members.length;
     const agg = columns.map((col, i) => {
       // absent = members whose day is (nearly) fully covered; in week mode: average absent per day

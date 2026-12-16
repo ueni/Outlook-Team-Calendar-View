@@ -14,7 +14,7 @@
   </header>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="source" aria-selected="true">Data source</button>
+    <button role="tab" data-tab="source" aria-selected="true">General</button>
     <button role="tab" data-tab="import">Import from Outlook</button>
     <button role="tab" data-tab="people">People</button>
     <button role="tab" data-tab="groups">Groups</button>
@@ -33,6 +33,38 @@
     <p><button id="checkOwa" type="button">Check Outlook connection</button> <span id="owaStatus"></span></p>
     <p class="hint">What you see for a colleague depends on their calendar sharing: by default you get free/busy and out-of-office times;
       subjects are only visible when they share details with you. Private entries never show a subject.</p>
+
+    <h2>Calendar weeks</h2>
+    <label class="radio"><input type="radio" name="calMode" value="outlook">
+      <span><b>Same as my Outlook calendar</b> (recommended)<br>First day of week, week numbers and work days are read from your Outlook settings.</span></label>
+    <label class="radio"><input type="radio" name="calMode" value="manual">
+      <span><b>Manual</b></span></label>
+    <div class="form cal-form">
+      <label>First day of week
+        <select id="calWeekStart">
+          <option value="1">Monday</option><option value="0">Sunday</option><option value="6">Saturday</option>
+          <option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option>
+        </select></label>
+      <label>Week numbering
+        <select id="calFirstWeek">
+          <option value="firstDay">Week with January 1 is week 1 (Outlook default)</option>
+          <option value="firstFourDayWeek">First 4-day week (ISO 8601)</option>
+          <option value="firstFullWeek">First full week</option>
+        </select></label>
+      <label>Work days
+        <span class="checks" id="calWorkDays"></span></label>
+    </div>
+    <p><button id="calRead" type="button">Read from Outlook now</button> <span id="calStatus" class="muted"></span></p>
+
+    <h2>Appearance</h2>
+    <div class="form">
+      <label>Theme
+        <select id="theme">
+          <option value="auto">Auto (follow system)</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select></label>
+    </div>
   </section>
 
   <section id="tab-import" class="panel" hidden>

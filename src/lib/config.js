@@ -6,6 +6,13 @@ export function uid(prefix = 'id') {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+export const DEFAULT_CALENDAR = {
+  mode: 'outlook',              // outlook = take week settings from Outlook (when connected) | manual
+  weekStartDay: 1,              // 0 = Sunday … 6 = Saturday
+  firstWeekOfYear: 'firstDay',  // firstDay | firstFourDayWeek (ISO) | firstFullWeek
+  workDays: 62,                 // bitmask, bit0 = Sunday (62 = Mon–Fri)
+};
+
 export function defaultProfile(overrides = {}) {
   return {
     id: uid('prof'),
@@ -55,6 +62,8 @@ export function demoConfig() {
   return {
     version: 1,
     source: { type: 'demo' },
+    calendar: { ...DEFAULT_CALENDAR },
+    ui: { theme: 'auto' },
     persons, groups, profiles: [holidays, all, devWeeks], activeProfileId: holidays.id,
   };
 }
@@ -65,6 +74,8 @@ export function normalizeConfig(cfg) {
   const out = {
     version: 1,
     source: { type: cfg.source?.type === 'owa' ? 'owa' : 'demo' },
+    calendar: normalizeCalendar(cfg.calendar),
+    ui: { theme: ['light', 'dark', 'auto'].includes(cfg.ui?.theme) ? cfg.ui.theme : 'auto' },
     persons: Array.isArray(cfg.persons) ? cfg.persons.filter((p) => p && p.email).map((p) => ({
       id: p.id || uid('p'), name: p.name || p.email, email: String(p.email).trim(),
     })) : [],
@@ -80,6 +91,15 @@ export function normalizeConfig(cfg) {
   const ids = new Set(out.persons.map((p) => p.id));
   out.groups.forEach((g) => { g.memberIds = g.memberIds.filter((id) => ids.has(id)); });
   if (!out.profiles.some((p) => p.id === out.activeProfileId)) out.activeProfileId = out.profiles[0].id;
+  return out;
+}
+
+export function normalizeCalendar(c) {
+  const out = { ...DEFAULT_CALENDAR, ...(c || {}) };
+  out.mode = out.mode === 'manual' ? 'manual' : 'outlook';
+  out.weekStartDay = Number.isInteger(+out.weekStartDay) && +out.weekStartDay >= 0 && +out.weekStartDay <= 6 ? +out.weekStartDay : 1;
+  if (!['firstDay', 'firstFourDayWeek', 'firstFullWeek'].includes(out.firstWeekOfYear)) out.firstWeekOfYear = 'firstDay';
+  out.workDays = Number(out.workDays) & 127 || 62;
   return out;
 }
 

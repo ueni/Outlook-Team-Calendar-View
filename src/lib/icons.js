@@ -1,0 +1,18 @@
+// Small inline icon set in the spirit of Fluent System Icons (20px, 1.5 stroke).
+const svg = (d, extra = '') => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+export const icons = {
+  chevronLeft: svg('<path d="M12.5 4.5 7 10l5.5 5.5"/>'),
+  chevronRight: svg('<path d="M7.5 4.5 13 10l-5.5 5.5"/>'),
+  calendar: svg('<rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/>'),
+  refresh: svg('<path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5V7h-3.5"/>'),
+  download: svg('<path d="M10 3v9M6 8.5 10 12.5l4-4M4 16h12"/>'),
+  settings: svg('<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'),
+  search: svg('<circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/>'),
+  sun: svg('<circle cx="10" cy="10" r="3.5"/><path d="M10 2v1.5M10 16.5V18M2 10h1.5M16.5 10H18M4.3 4.3l1 1M14.7 14.7l1 1M4.3 15.7l1-1M14.7 5.3l1-1"/>'),
+  moon: svg('<path d="M15.5 12.5A6.5 6.5 0 0 1 7.5 4.5a6.5 6.5 0 1 0 8 8Z"/>'),
+  auto: svg('<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v13A6.5 6.5 0 0 0 10 3.5Z" fill="currentColor"/>'),
+  chart: svg('<path d="M3 5h8M6 10h9M3 15h5"/>', 'stroke-width="2.5"'),
+  table: svg('<rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M3 8h14M3 12h14M8 4v12"/>'),
+  dismiss: svg('<path d="m5 5 10 10M15 5 5 15"/>'),
+  people: svg('<circle cx="7.5" cy="7" r="2.5"/><circle cx="13.5" cy="8" r="2"/><path d="M3 16c.5-2.5 2.3-4 4.5-4s4 1.5 4.5 4M12.5 12.3c2 0 3.6 1.2 4 3.2"/>'),
+};

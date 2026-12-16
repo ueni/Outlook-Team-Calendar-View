@@ -62,3 +62,46 @@ export function fmtTime(d) {
 export function fmtDate(d, locale) {
   return d.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
 }
+
+// ---- configurable calendar weeks (match Outlook's settings) -------------------
+// cal = { weekStartDay: 0..6 (0=Sunday), firstWeekOfYear: 'firstDay'|'firstFourDayWeek'|'firstFullWeek', workDays: bitmask (bit0=Sunday) }
+export const DEFAULT_CAL = { weekStartDay: 1, firstWeekOfYear: 'firstFourDayWeek', workDays: 62 };
+
+export function weekStart(d, weekStartDay = 1) {
+  const s = startOfDay(d);
+  return addDays(s, -((s.getDay() - weekStartDay + 7) % 7));
+}
+
+function firstWeekStartOfYear(year, cal) {
+  const jan1 = new Date(year, 0, 1);
+  const ws = weekStart(jan1, cal.weekStartDay);
+  const offset = (jan1.getDay() - cal.weekStartDay + 7) % 7; // days of the old year in that week
+  if (cal.firstWeekOfYear === 'firstFullWeek') return offset === 0 ? ws : addDays(ws, 7);
+  if (cal.firstWeekOfYear === 'firstFourDayWeek') return 7 - offset >= 4 ? ws : addDays(ws, 7);
+  return ws; // firstDay: the week containing Jan 1 is week 1
+}
+
+/** Week number according to the calendar settings. */
+export function weekNumber(d, cal = DEFAULT_CAL) {
+  const w = weekStart(d, cal.weekStartDay);
+  let year = addDays(w, 6).getFullYear();
+  let first = firstWeekStartOfYear(year, cal);
+  if (w < first) { year -= 1; first = firstWeekStartOfYear(year, cal); }
+  return 1 + Math.round((w - first) / (7 * DAY_MS));
+}
+
+export function isWorkDay(d, cal = DEFAULT_CAL) {
+  return !!(cal.workDays & (1 << d.getDay()));
+}
+
+/** Outlook UserOptions -> cal */
+export function calFromOutlook(uo) {
+  const rule = { 2: 'firstFourDayWeek', 3: 'firstFullWeek' }[uo?.FirstWeekOfYear] || 'firstDay';
+  return {
+    weekStartDay: Number.isInteger(uo?.WeekStartDay) ? uo.WeekStartDay : 1,
+    firstWeekOfYear: rule,
+    workDays: uo?.WorkingHours?.WorkDays ?? uo?.WorkDays ?? 62,
+    workStartMin: uo?.WorkingHours?.WorkHoursStartTimeInMinutes,
+    workEndMin: uo?.WorkingHours?.WorkHoursEndTimeInMinutes,
+  };
+}

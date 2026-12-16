@@ -1,41 +1,46 @@
-import { loadConfig, saveConfig, CONFIG_KEY, normalizeConfig } from '../lib/config.js';
+import '../vendor/fluent.js';
+import { applyTheme } from '../lib/theme.js';
+import { icons } from '../lib/icons.js';
+import { loadConfig, saveConfig, CONFIG_KEY, normalizeConfig, normalizeCalendar } from '../lib/config.js';
 import {
-  STATUSES, STATUS_LABELS, buildColumns, buildRows, computeDayCells, tableRows, toCsv,
+  STATUSES, STATUS_LABELS, buildColumns, buildRows, computeDayCells, matchEntry, quickFilter, tableRows, toCsv,
 } from '../lib/engine.js';
 import {
-  addDays, dayKey, fmtDate, fmtTime, parseDayKey, startOfWeek, isoWeek,
+  addDays, calFromOutlook, dayKey, fmtDate, fmtTime, parseDayKey, weekNumber, weekStart,
 } from '../lib/dates.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LANG = navigator.language || 'en';
+const WEEK_ABBR = /^de/i.test(LANG) ? 'KW' : 'W';
 
-const DENSITY = {
-  day: { s: 12, m: 18, l: 28 },
-  week: { s: 28, m: 40, l: 60 },
-};
-const ROW_H = { s: 18, m: 22, l: 28 };
+const DENSITY = { day: { s: 14, m: 20, l: 30 }, week: { s: 30, m: 44, l: 64 } };
+const ROW_H = { s: 20, m: 26, l: 32 };
+const NAME_W = { s: 180, m: 210, l: 240 };
 
 const state = {
   config: null,
-  navStart: null,          // Date (Monday) currently shown; null = profile default
+  navStart: null,
   density: localStorage.getItem('tv-density') || 'm',
   view: 'chart',
-  search: '',
+  query: '',
   collapsed: new Set(JSON.parse(localStorage.getItem('tv-collapsed') || '[]')),
   cache: { key: null, entries: [], errors: [] },
-  loading: false,
-  model: null,             // last render model for tooltips
+  model: null,
 };
 
 if (new URLSearchParams(location.search).get('embedded')) document.body.classList.add('embedded');
+const injectIcons = (root = document) => root.querySelectorAll('[data-icon]').forEach((el) => {
+  if (!el.firstChild) el.innerHTML = icons[el.dataset.icon] || '';
+});
+injectIcons();
 
-function profile() {
-  return state.config.profiles.find((p) => p.id === state.config.activeProfileId) || state.config.profiles[0];
-}
+const profile = () => state.config.profiles.find((p) => p.id === state.config.activeProfileId) || state.config.profiles[0];
+const cal = () => state.config.calendar;
 
 function range() {
   const p = profile();
-  const start = state.navStart || addDays(startOfWeek(new Date()), 7 * (p.startOffsetWeeks || 0));
+  const start = state.navStart || addDays(weekStart(new Date(), cal().weekStartDay), 7 * (p.startOffsetWeeks || 0));
   return { start, end: addDays(start, 7 * p.rangeWeeks) };
 }
 
@@ -44,16 +49,14 @@ async function persist() {
   lastSaved = JSON.stringify(normalizeConfig(state.config));
   await saveConfig(state.config);
 }
-
 async function persistProfile(patch) {
   Object.assign(profile(), patch);
   await persist();
 }
 
-function relevantPersons() {
-  const p = profile();
-  const groups = p.groupIds?.length ? state.config.groups.filter((g) => p.groupIds.includes(g.id)) : state.config.groups;
-  const ids = new Set(groups.flatMap((g) => g.memberIds));
+/** Everyone in any group is loaded once; groups/filters then only change the display. */
+function loadPersons() {
+  const ids = new Set(state.config.groups.flatMap((g) => g.memberIds));
   return state.config.persons.filter((x) => ids.has(x.id));
 }
 
@@ -66,11 +69,10 @@ async function send(msg) {
 
 async function loadData(force = false) {
   const { start, end } = range();
-  const persons = relevantPersons();
+  const persons = loadPersons();
   const key = `${state.config.source.type}|${+start}|${+end}|${persons.map((p) => p.email).join(',')}`;
   if (!force && state.cache.key === key) return;
-  state.loading = true;
-  setStatus('Loading calendars…');
+  setStatus('<fluent-spinner size="tiny"></fluent-spinner> Loading calendars…');
   try {
     const r = await send({
       type: 'fetchSchedule', source: state.config.source,
@@ -80,60 +82,120 @@ async function loadData(force = false) {
     state.cache = { key, entries: r.entries, errors: r.errors || [], at: new Date() };
   } catch (e) {
     state.cache = { key: null, entries: [], errors: [], fatal: e.message };
-  } finally {
-    state.loading = false;
   }
+}
+
+/** Take first day of week / week numbering / work days from Outlook (when connected). */
+async function syncOutlookCalendar() {
+  if (state.config.source.type !== 'owa' || cal().mode !== 'outlook') return false;
+  try {
+    const uo = await send({ type: 'owaUserOptions' });
+    const c = calFromOutlook(uo);
+    const next = normalizeCalendar({ ...cal(), weekStartDay: c.weekStartDay, firstWeekOfYear: c.firstWeekOfYear, workDays: c.workDays });
+    if (JSON.stringify(next) === JSON.stringify(cal())) return false;
+    state.config.calendar = next;
+    await persist();
+    return true;
+  } catch { return false; }
 }
 
 function setStatus(html) { $('#status').innerHTML = html; }
 
-// ---- toolbar -----------------------------------------------------------------
+// ---- toolbar ---------------------------------------------------------------
+function fillDropdown(dd, items, selected) {
+  const sig = JSON.stringify(items);
+  const lb = dd.querySelector('fluent-listbox');
+  if (dd.dataset.sig !== sig) {
+    lb.innerHTML = items.map((i) => `<fluent-option value="${esc(i.value)}">${esc(i.label)}</fluent-option>`).join('');
+    dd.dataset.sig = sig;
+  }
+  const sel = new Set(selected.map(String));
+  lb.querySelectorAll('fluent-option').forEach((o) => { if (o.selected !== sel.has(o.value)) o.selected = sel.has(o.value); });
+}
+const dropdownValues = (dd) => [...dd.querySelectorAll('fluent-option')].filter((o) => o.selected).map((o) => o.value);
+
 function syncToolbar() {
   const p = profile();
-  $('#profile').innerHTML = state.config.profiles
-    .map((x) => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
-  $('#range').value = String(p.rangeWeeks);
-  if (!$('#range').value) {
-    $('#range').insertAdjacentHTML('beforeend', `<option value="${p.rangeWeeks}">${p.rangeWeeks} weeks</option>`);
-    $('#range').value = String(p.rangeWeeks);
-  }
+  fillDropdown($('#profile'), state.config.profiles.map((x) => ({ value: x.id, label: x.name })), [p.id]);
+  fillDropdown($('#groups'), state.config.groups.map((g) => ({ value: g.id, label: `${g.name} (${g.memberIds.length})` })), p.groupIds || []);
+  const rangeItems = [[2, '2 weeks'], [4, '4 weeks'], [8, '8 weeks'], [12, '3 months'], [26, '6 months'], [52, '12 months']];
+  if (!rangeItems.some(([v]) => v === p.rangeWeeks)) rangeItems.push([p.rangeWeeks, `${p.rangeWeeks} weeks`]);
+  fillDropdown($('#range'), rangeItems.map(([v, l]) => ({ value: String(v), label: l })), [String(p.rangeWeeks)]);
   $('#from').value = dayKey(range().start);
   $('#weekends').checked = !!p.showWeekends;
-  $('#hideEmpty').checked = !!p.hideEmpty;
-  document.querySelectorAll('[data-gran]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gran === p.granularity)));
-  document.querySelectorAll('[data-density]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.density === state.density)));
-  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
   $('#weekends').disabled = p.granularity === 'week';
+  $('#hideEmpty').checked = !!p.hideEmpty;
+  const press = (b, on) => { b.pressed = on; on ? b.setAttribute('appearance', 'primary') : b.removeAttribute('appearance'); };
+  document.querySelectorAll('[data-gran]').forEach((b) => press(b, b.dataset.gran === p.granularity));
+  document.querySelectorAll('[data-density]').forEach((b) => press(b, b.dataset.density === state.density));
+  document.querySelectorAll('[data-view]').forEach((b) => press(b, b.dataset.view === state.view));
+  const th = state.config.ui.theme;
+  $('#theme').title = `Theme: ${th}`;
+  $('#theme').innerHTML = `<span data-icon="${th === 'light' ? 'sun' : th === 'dark' ? 'moon' : 'auto'}"></span>`;
+  injectIcons($('#theme'));
+  $('#clear').hidden = !(state.query || (p.groupIds || []).length);
+  renderChips();
+  renderLegend();
+}
 
-  // Legend doubles as the status filter.
-  $('#legend').innerHTML = STATUSES.map((s) => `
-    <label><input type="checkbox" data-status="${s}" ${p.statuses.includes(s) ? 'checked' : ''}>
-      <span class="tv-swatch" style="background:var(--s-${s})"></span>${esc(STATUS_LABELS[s])}</label>`).join('')
-    + `<span class="tv-heat" title="Group rows: people absent per day (darker = more)">Group: absent
-        ${[1, 2, 3, 4, 5, 6].map((i) => `<i style="background:var(--seq-${i})"></i>`).join('')}</span>
-       <span title="Fewer people available than the group's minimum"><span class="tv-warn" style="color:var(--critical)">▲</span> below minimum staffing</span>`
-    + (p.minHours ? `<span>· entries ≥ ${p.minHours} h</span>` : '')
-    + (p.includeKeywords ? `<span>· subject contains: ${esc(p.includeKeywords)}</span>` : '')
-    + (p.excludeKeywords ? `<span>· excluding: ${esc(p.excludeKeywords)}</span>` : '');
+function statusCounts() {
+  const p = profile();
+  const { start, end } = range();
+  const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+  for (const e of state.cache.entries) {
+    if (e.end <= +start || e.start >= +end) continue;
+    if (matchEntry(e, { ...p, statuses: STATUSES })) counts[e.status]++;
+  }
+  return counts;
+}
+
+function renderChips() {
+  const p = profile();
+  const counts = statusCounts();
+  $('#chips').innerHTML = STATUSES.map((s) => `<button type="button" class="chip" data-status="${s}" aria-pressed="${p.statuses.includes(s)}">
+      <span class="dot" style="background:var(--s-${s})"></span>${esc(STATUS_LABELS[s])}<span class="n">${counts[s]}</span></button>`).join('');
+}
+
+function renderLegend() {
+  const p = profile();
+  $('#legend').innerHTML = `<span class="heat" title="Group rows: people absent (darker = more)">Absent
+      ${[1, 2, 3, 4, 5, 6].map((i) => `<i style="background:var(--seq-${i})"></i>`).join('')}</span>
+    <span title="Fewer people available than the group's minimum"><span class="warn">▲</span> below minimum</span>
+    <span><span class="today-mark"></span>today</span>
+    <span><span class="month-mark"></span>month</span>
+    ${p.minHours ? `<span>entries ≥ ${p.minHours} h</span>` : ''}
+    ${p.includeKeywords ? `<span>subject: ${esc(p.includeKeywords)}</span>` : ''}`;
 }
 
 function wireToolbar() {
-  $('#profile').addEventListener('change', async (e) => {
-    state.config.activeProfileId = e.target.value;
+  $('#profile').addEventListener('change', async () => {
+    const v = dropdownValues($('#profile'))[0];
+    if (!v || v === state.config.activeProfileId) return;
+    state.config.activeProfileId = v;
     state.navStart = null;
     await persist();
     refresh();
   });
-  $('#range').addEventListener('change', async (e) => { await persistProfile({ rangeWeeks: Number(e.target.value) }); refresh(); });
+  $('#groups').addEventListener('change', async () => {
+    const ids = dropdownValues($('#groups'));
+    if (JSON.stringify(ids) === JSON.stringify(profile().groupIds || [])) return;
+    await persistProfile({ groupIds: ids });
+    refresh();
+  });
+  $('#range').addEventListener('change', async () => {
+    const v = Number(dropdownValues($('#range'))[0]);
+    if (!v || v === profile().rangeWeeks) return;
+    await persistProfile({ rangeWeeks: v });
+    refresh();
+  });
   $('#from').addEventListener('change', (e) => {
     if (!e.target.value) return;
-    state.navStart = startOfWeek(parseDayKey(e.target.value));
+    state.navStart = weekStart(parseDayKey(e.target.value), cal().weekStartDay);
     refresh();
   });
   const step = (dir) => {
-    const { start } = range();
     const weeks = Math.max(1, Math.round(profile().rangeWeeks / 2));
-    state.navStart = addDays(start, dir * weeks * 7);
+    state.navStart = addDays(range().start, dir * weeks * 7);
     refresh();
   };
   $('#prev').addEventListener('click', () => step(-1));
@@ -147,27 +209,45 @@ function wireToolbar() {
   document.querySelectorAll('[data-density]').forEach((b) => b.addEventListener('click', () => {
     state.density = b.dataset.density; localStorage.setItem('tv-density', state.density); refresh();
   }));
-  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
-    state.view = b.dataset.view; refresh();
-  }));
-  $('#legend').addEventListener('change', async (e) => {
-    const s = e.target.dataset.status;
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { state.view = b.dataset.view; refresh(); }));
+  $('#chips').addEventListener('click', async (e) => {
+    const s = e.target.closest('[data-status]')?.dataset.status;
     if (!s) return;
     const set = new Set(profile().statuses);
-    e.target.checked ? set.add(s) : set.delete(s);
+    set.has(s) ? set.delete(s) : set.add(s);
     await persistProfile({ statuses: STATUSES.filter((x) => set.has(x)) });
     refresh();
   });
-  let t;
-  $('#search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { state.search = e.target.value; refresh(); }, 150); });
+  // Real-time quick filter: re-render on every keystroke (no reload, no debounce).
+  $('#q').addEventListener('input', () => { state.query = $('#q').value || ''; syncToolbar(); render(); });
+  $('#clear').addEventListener('click', async () => {
+    state.query = ''; $('#q').value = '';
+    await persistProfile({ groupIds: [] });
+    refresh();
+  });
   $('#refresh').addEventListener('click', () => refresh(true));
   $('#settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('#csv').addEventListener('click', exportCsv);
+  $('#theme').addEventListener('click', async () => {
+    const order = ['auto', 'light', 'dark'];
+    state.config.ui.theme = order[(order.indexOf(state.config.ui.theme) + 1) % 3];
+    applyTheme(state.config.ui.theme);
+    await persist();
+    syncToolbar();
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#q').focus(); }
+  });
+}
+
+function filteredEntries() {
+  return quickFilter(state.config, state.cache.entries, state.query);
 }
 
 function exportCsv() {
   const { start, end } = range();
-  const csv = toCsv(tableRows(state.config, profile(), state.cache.entries, start, end));
+  const { entries } = filteredEntries();
+  const csv = toCsv(tableRows(state.config, profile(), entries, start, end));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' }));
   a.download = `team-calendar-${dayKey(start)}.csv`;
@@ -176,21 +256,40 @@ function exportCsv() {
 }
 
 // ---- rendering ---------------------------------------------------------------
-function heatLevel(absent, total) {
-  if (!absent) return 0;
-  return Math.max(1, Math.min(6, Math.ceil((absent / Math.max(1, total)) * 6)));
+const heatLevel = (absent, total) => (absent ? Math.max(1, Math.min(6, Math.ceil((absent / Math.max(1, total)) * 6))) : 0);
+
+function highlight(text) {
+  const q = state.query.trim();
+  if (!q) return esc(text);
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return esc(text);
+  return `${esc(text.slice(0, i))}<mark>${esc(text.slice(i, i + q.length))}</mark>${esc(text.slice(i + q.length))}`;
+}
+
+/** Contiguous column spans for a key function. */
+function spans(columns, keyFn) {
+  const out = [];
+  columns.forEach((c, i) => {
+    const k = keyFn(c);
+    const last = out[out.length - 1];
+    if (last && last.key === k) last.end = i + 1; else out.push({ key: k, start: i, end: i + 1, col: c });
+  });
+  return out;
 }
 
 function renderChart(model) {
-  const { columns, rows, colW, rowH } = model;
+  const { columns, rows, colW, rowH, isWeek } = model;
   const chart = $('#chart');
   const width = columns.length * colW;
+  const nameW = NAME_W[state.density];
+  const headH = isWeek ? 40 : 66;
   chart.style.setProperty('--row-h', `${rowH}px`);
-  chart.style.setProperty('--group-h', `${rowH + 4}px`);
-  chart.style.setProperty('--name-w', state.density === 's' ? '170px' : '210px');
+  chart.style.setProperty('--name-w', `${nameW}px`);
+  chart.style.setProperty('--head-h', `${headH}px`);
 
   if (!state.config.persons.length || !state.config.groups.length) {
-    chart.innerHTML = `<div class="tv-empty">No people or groups configured yet.<br><button type="button" id="goSettings">Open settings</button></div>`;
+    chart.innerHTML = `<div class="tv-empty">No people or groups configured yet.<br>
+      <fluent-button appearance="primary" id="goSettings">Open settings</fluent-button></div>`;
     $('#goSettings').onclick = () => chrome.runtime.openOptionsPage();
     return;
   }
@@ -200,59 +299,68 @@ function renderChart(model) {
   }
 
   const todayKey = dayKey(new Date());
-  const isWeek = profile().granularity === 'week';
-  // Background stripes (weekends / week starts) and today line, shared by every track.
-  let bg = '';
+  const weekSpans = spans(columns, (c) => c.weekIndex);
+  const monthSpans = spans(columns, (c) => `${c.year}-${c.month}`);
+
+  // ---- background grid (one layer for the whole body) ----
+  let grid = '';
+  for (const w of weekSpans) if (w.key % 2 === 1) grid += `<div class="g-band" style="left:${w.start * colW}px;width:${(w.end - w.start) * colW}px"></div>`;
   columns.forEach((c, i) => {
-    if (c.isWeekend) bg += `<div class="tv-bg weekend" style="left:${i * colW}px;width:${colW}px"></div>`;
-    else if (!isWeek && c.start.getDay() === 1 && i > 0) bg += `<div class="tv-bg weekstart" style="left:${i * colW}px;width:0"></div>`;
+    if (c.isWeekend) grid += `<div class="g-nonwork" style="left:${i * colW}px;width:${colW}px"></div>`;
+    if (i > 0 && (isWeek || c.weekStart) && !c.monthStart) grid += `<div class="g-week" style="left:${i * colW}px"></div>`;
+    if (c.monthStart) grid += `<div class="g-month" style="left:${i * colW}px"></div>`;
   });
   const todayIdx = columns.findIndex((c) => c.days.includes(todayKey));
   if (todayIdx >= 0) {
     const c = columns[todayIdx];
     const off = isWeek ? (c.days.indexOf(todayKey) + 0.5) / c.days.length : 0.5;
-    bg += `<div class="tv-today" style="left:${Math.round((todayIdx + off) * colW) - 1}px"></div>`;
+    grid += `<div class="g-today" style="left:${Math.round((todayIdx + off) * colW)}px"></div>`;
   }
 
-  // Header: months + day/week labels
-  let months = '';
-  let mStart = 0;
-  columns.forEach((c, i) => {
-    const next = columns[i + 1];
-    if (!next || next.month !== c.month || (isWeek && next.start.getFullYear() !== c.start.getFullYear())) {
-      const w = (i + 1 - mStart) * colW;
-      const label = c.start.toLocaleDateString(undefined, { month: w > 70 ? 'long' : 'short', year: w > 110 ? 'numeric' : undefined });
-      months += `<div class="tv-month" style="left:${mStart * colW}px;width:${w}px">${w >= 26 ? esc(label) : ''}</div>`;
-      mStart = i + 1;
-    }
-  });
-  let days = '';
-  columns.forEach((c, i) => {
-    let label = c.label;
-    if (!isWeek && colW < 16 && !(c.start.getDay() === 1 || c.days.includes(todayKey))) label = '';
-    const cls = `tv-day${c.isWeekend ? ' weekend' : ''}${c.days.includes(todayKey) && !isWeek ? ' today' : ''}`;
-    days += `<div class="${cls}" style="left:${i * colW}px;width:${colW}px">${label}</div>`;
-  });
+  // ---- header ----
+  let head = '';
+  for (const m of monthSpans) {
+    const w = (m.end - m.start) * colW;
+    const d = new Date(m.col.year, m.col.month, 1); // the month the span is grouped by
+    const label = d.toLocaleDateString(LANG, { month: w > 80 ? 'long' : 'short', ...(w > 120 || m.start === 0 ? { year: 'numeric' } : {}) });
+    head += `<div class="h-cell h-month" style="left:${m.start * colW}px;width:${w}px">${w >= 28 ? esc(label) : ''}</div>`;
+  }
+  for (const w of weekSpans) {
+    const wpx = (w.end - w.start) * colW;
+    const label = wpx >= 44 ? `${WEEK_ABBR} ${w.col.week}` : (wpx >= 22 ? String(w.col.week) : '');
+    head += `<div class="h-cell h-week${w.key % 2 ? ' band' : ''}" style="left:${w.start * colW}px;width:${wpx}px" title="${WEEK_ABBR} ${w.col.week}">${label}</div>`;
+  }
+  if (!isWeek) {
+    columns.forEach((c, i) => {
+      const isToday = c.days[0] === todayKey;
+      const wd = c.start.toLocaleDateString(LANG, { weekday: 'narrow' });
+      const showNum = colW >= 18 || isToday || c.weekStart || i === 0;
+      const cls = `h-cell h-day${c.weekIndex % 2 ? ' band' : ''}${c.isWeekend ? ' nonwork' : ''}${isToday ? ' today' : ''}`;
+      head += `<div class="${cls}" style="left:${i * colW}px;width:${colW}px"><span>${showNum ? c.label : ''}</span>${colW >= 18 ? `<small>${esc(wd)}</small>` : ''}</div>`;
+    });
+  }
+  const personCount = rows.filter((r) => r.type === 'person').length;
+  let html = `<div class="tv-canvas" style="width:${nameW + width}px">
+    <div class="tv-head"><div class="tv-name">${personCount} ${personCount === 1 ? 'person' : 'people'}</div><div class="tv-track" style="width:${width}px">${head}</div></div>
+    <div class="tv-body"><div class="tv-grid" style="width:${width}px">${grid}</div>`;
 
-  let html = `<div class="tv-row tv-head"><div class="tv-name">${rows.filter((r) => r.type === 'person').length} people</div>`
-    + `<div class="tv-track" style="width:${width}px">${months}${days}</div></div>`;
-
-  const fs = colW >= 16;
+  const showNumbers = colW >= 18;
   let collapsed = false;
+  let zebra = 0;
   rows.forEach((r, ri) => {
     if (r.type === 'group') {
       collapsed = state.collapsed.has(r.group.id);
+      zebra = 0;
       let cells = '';
       r.agg.forEach((a, i) => {
         const lvl = heatLevel(a.absent, a.total);
         if (!lvl && !a.below) return;
-        const txt = fs ? (a.below ? '<span class="tv-warn">▲</span>' : (Number.isInteger(a.absent) ? a.absent : a.absent.toFixed(1))) : '';
-        const color = lvl ? `var(--seq-ink-${lvl})` : 'var(--text-primary)';
-        cells += `<div class="tv-heatcell${a.below ? ' below' : ''}" style="left:${i * colW + 1}px;width:${colW - 2}px;background:${lvl ? `var(--seq-${lvl})` : 'transparent'};color:${color}">${txt}</div>`;
+        const txt = showNumbers ? (a.below ? '<span class="warn">▲</span>' : (Number.isInteger(a.absent) ? a.absent : a.absent.toFixed(1))) : '';
+        cells += `<div class="tv-heatcell${a.below ? ' below' : ''}" style="left:${i * colW + 1}px;width:${colW - 2}px;background:${lvl ? `var(--seq-${lvl})` : 'transparent'};color:${lvl ? `var(--seq-ink-${lvl})` : 'inherit'}">${txt}</div>`;
       });
       html += `<div class="tv-row group${collapsed ? ' collapsed' : ''}" data-row="${ri}" data-group="${esc(r.group.id)}">
-        <div class="tv-name" role="button" tabindex="0" aria-expanded="${!collapsed}"><span class="tv-caret">▾</span><span class="tv-n">${esc(r.group.name)}</span> <span class="tv-count">${r.members}</span></div>
-        <div class="tv-track" style="width:${width}px">${bg}${cells}</div></div>`;
+        <div class="tv-name" role="button" tabindex="0" aria-expanded="${!collapsed}"><span class="caret">${icons.chevronRight}</span><span class="n">${highlight(r.group.name)}</span><span class="count">${r.members}</span></div>
+        <div class="tv-track" style="width:${width}px">${cells}</div></div>`;
       return;
     }
     if (collapsed) return;
@@ -263,55 +371,61 @@ function renderChart(model) {
       const full = rowH - 6;
       const h = run.full ? full : Math.max(5, Math.round(full * Math.min(1, Math.max(run.fraction, 0.25))));
       const n = run.end - run.start;
-      const label = w >= 26 && run.full ? (isWeek ? `${n}w` : `${n}d`) : '';
+      const label = w >= 26 && run.full ? `${n}${isWeek ? 'w' : 'd'}` : '';
       bars += `<div class="tv-bar ${run.status}" style="left:${left}px;width:${w}px;height:${h}px">${label}</div>`;
     }
-    html += `<div class="tv-row person" data-row="${ri}">
-      <div class="tv-name" title="${esc(r.person.email)}"><span class="tv-n">${esc(r.person.name)}</span></div>
-      <div class="tv-track" style="width:${width}px">${bg}${bars}</div></div>`;
+    html += `<div class="tv-row person${zebra++ % 2 ? ' alt' : ''}" data-row="${ri}">
+      <div class="tv-name" title="${esc(r.person.email)}"><span class="n">${highlight(r.person.name)}</span></div>
+      <div class="tv-track" style="width:${width}px">${bars}</div></div>`;
   });
+  html += '</div></div>';
   chart.innerHTML = html;
 }
 
 function renderTable() {
   const { start, end } = range();
-  const rows = tableRows(state.config, profile(), state.cache.entries, start, end)
-    .filter((r) => !state.search || `${r.person.name} ${r.person.email}`.toLowerCase().includes(state.search.toLowerCase()));
-  const fmt = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const { entries, personIds } = filteredEntries();
+  const rows = tableRows(state.config, profile(), entries, start, end).filter((r) => !personIds || personIds.has(r.personId));
+  const fmt = (ms) => new Date(ms).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' });
   $('#tableWrap').innerHTML = rows.length ? `<table class="tv-table">
     <thead><tr><th>Name</th><th>Status</th><th>Start</th><th>End</th><th>Days</th><th>Subject</th></tr></thead>
-    <tbody>${rows.map((r) => `<tr><td>${esc(r.person.name)}</td>
-      <td><span class="tv-swatch" style="background:var(--s-${r.status})"></span> ${esc(STATUS_LABELS[r.status])}</td>
+    <tbody>${rows.map((r) => `<tr><td>${highlight(r.person.name)}</td>
+      <td><span class="sw" style="background:var(--s-${r.status})"></span>${esc(STATUS_LABELS[r.status])}</td>
       <td>${fmt(r.start)}</td><td>${fmt(r.end)}</td>
       <td>${((r.end - r.start) / 86400000).toFixed(1)}</td>
-      <td class="subj">${r.isPrivate ? '<i>Private</i>' : esc(r.subject || '—')}</td></tr>`).join('')}</tbody></table>`
+      <td class="subj">${r.isPrivate ? '<i>Private</i>' : highlight(r.subject || '—')}</td></tr>`).join('')}</tbody></table>`
     : '<div class="tv-empty">No entries match the current filter.</div>';
 }
 
 function render() {
   const p = profile();
   const { start, end } = range();
-  const columns = buildColumns(start, p.rangeWeeks, p.granularity, p.showWeekends);
-  const cells = computeDayCells(state.cache.entries, start, end, p);
-  const rows = buildRows(state.config, p, cells, columns, state.search);
-  const colW = DENSITY[p.granularity === 'week' ? 'week' : 'day'][state.density];
-  state.model = { columns, rows, colW, rowH: ROW_H[state.density] };
+  const isWeek = p.granularity === 'week';
+  const columns = buildColumns(start, p.rangeWeeks, p.granularity, p.showWeekends, cal());
+  const aggCells = computeDayCells(state.cache.entries, start, end, p);
+  const qf = filteredEntries();
+  const cells = qf.personIds ? computeDayCells(qf.entries, start, end, p) : aggCells;
+  const rows = buildRows(state.config, p, cells, columns, { personIds: qf.personIds, aggCells });
+  const colW = DENSITY[isWeek ? 'week' : 'day'][state.density];
+  state.model = { columns, rows, colW, rowH: ROW_H[state.density], isWeek };
 
   $('#chart').hidden = state.view !== 'chart';
   $('#tableWrap').hidden = state.view !== 'table';
   if (state.view === 'chart') renderChart(state.model); else renderTable();
 
-  const src = state.config.source.type === 'owa' ? 'Outlook (web session)' : 'Demo data';
+  if (document.body.dataset.busy && !state.cache.at && !state.cache.fatal) return; // keep the loading message
+  const last = addDays(end, -1);
+  const fmtD = (d) => d.toLocaleDateString(LANG, { day: 'numeric', month: 'short', year: 'numeric' });
   const parts = [];
   if (state.cache.fatal) parts.push(`<span class="err">⚠ ${esc(state.cache.fatal)}</span>`);
   else {
-    const fmtD = (d) => d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
-    parts.push(`${fmtD(start)} – ${fmtD(addDays(end, -1))} · W${isoWeek(start)}–W${isoWeek(addDays(end, -1))}`);
-    parts.push(`Source: ${esc(src)}`);
+    parts.push(`<span class="range">${fmtD(start)} – ${fmtD(last)}</span>`);
+    parts.push(`${WEEK_ABBR} ${weekNumber(start, cal())} – ${weekNumber(last, cal())}`);
+    parts.push(state.config.source.type === 'owa' ? 'Outlook' : 'Demo data');
     if (state.cache.at) parts.push(`updated ${fmtTime(state.cache.at)}`);
   }
   if (state.cache.errors?.length) parts.push(`<span class="err" title="${esc(state.cache.errors.join('\n'))}">⚠ ${state.cache.errors.length} calendar(s) not readable</span>`);
-  setStatus(parts.join(' · '));
+  setStatus(parts.join('<span aria-hidden="true">·</span>'));
 }
 
 let refreshSeq = 0;
@@ -319,9 +433,10 @@ async function refresh(force = false) {
   const seq = ++refreshSeq;
   document.body.dataset.busy = '1';
   syncToolbar();
-  render(); // instant re-render with cached data (filters)
+  render();
   await loadData(force);
-  if (seq !== refreshSeq) return; // a newer refresh is running
+  if (seq !== refreshSeq) return;
+  syncToolbar(); // chip counts
   render();
   delete document.body.dataset.busy;
 }
@@ -334,35 +449,34 @@ function tooltipFor(rowEl, x) {
   const i = Math.floor(x / m.colW);
   const col = m.columns[i];
   if (!r || !col) return null;
-  const isWeek = col.days.length > 1 || profile().granularity === 'week';
-  const when = isWeek ? `Week ${col.week} · ${col.start.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })} – ${addDays(col.end, -1).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}`
-    : fmtDate(col.start);
+  const dshort = (d) => d.toLocaleDateString(LANG, { day: '2-digit', month: 'short' });
+  const when = m.isWeek
+    ? `${WEEK_ABBR} ${col.week} · ${dshort(col.start)} – ${addDays(col.end, -1).toLocaleDateString(LANG, { day: '2-digit', month: 'short', year: 'numeric' })}`
+    : `${fmtDate(col.start, LANG)} · ${WEEK_ABBR} ${col.week}`;
   if (r.type === 'group') {
     const a = r.agg[i];
     const avail = Math.round((a.total - a.absent) * 10) / 10;
     const min = Number(r.group.minAvailable) || 0;
-    return `<h4>${esc(r.group.name)}</h4><div class="tt-sub">${esc(when)}</div>
-      <div>${a.absent} of ${a.total} absent${isWeek ? ' (avg per day)' : ''} · <b>${avail}</b> available</div>
+    return `<h4>${esc(r.group.name)}</h4><div class="sub">${esc(when)}</div>
+      <div>${a.absent} of ${a.total} absent${m.isWeek ? ' (avg per day)' : ''} · <b>${avail}</b> available</div>
       ${min ? `<div>${a.below ? '<span style="color:var(--critical)">▲ Below</span>' : 'Meets'} minimum of ${min}</div>` : ''}`;
   }
   const c = r.cells[i];
   let body;
-  if (!c) body = '<div>No matching entries</div>';
+  if (!c) body = '<div class="sub">No matching entries</div>';
   else {
     const fmtRange = (e) => {
       const s = new Date(e.start); const en = new Date(e.end);
       const multi = en - s >= 86400000 || dayKey(s) !== dayKey(new Date(e.end - 1));
-      return multi
-        ? `${s.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })} – ${new Date(e.end - 1).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}`
-        : `${fmtTime(s)}–${fmtTime(en)}`;
+      return multi ? `${dshort(s)} – ${dshort(new Date(e.end - 1))}` : `${fmtTime(s)}–${fmtTime(en)}`;
     };
-    body = `<ul>${c.entries.slice(0, 8).map((e) => `<li><span class="tv-swatch" style="background:var(--s-${e.status})"></span>
+    body = `<ul>${c.entries.slice(0, 8).map((e) => `<li><span class="sw" style="background:var(--s-${e.status})"></span>
       <span><b>${esc(STATUS_LABELS[e.status])}</b> ${e.isPrivate ? '<i>Private</i>' : esc(e.subject || '')}</span>
-      <span class="tt-time">${esc(fmtRange(e))}</span></li>`).join('')}</ul>
-      ${c.entries.length > 8 ? `<div class="tt-sub">+${c.entries.length - 8} more</div>` : ''}
-      ${isWeek ? `<div class="tt-sub">${c.days} of ${col.days.length} days affected</div>` : ''}`;
+      <span class="time">${esc(fmtRange(e))}</span></li>`).join('')}</ul>
+      ${c.entries.length > 8 ? `<div class="sub">+${c.entries.length - 8} more</div>` : ''}
+      ${m.isWeek ? `<div class="sub">${c.days} of ${col.days.length} days affected</div>` : ''}`;
   }
-  return `<h4>${esc(r.person.name)}</h4><div class="tt-sub">${esc(when)}</div>${body}`;
+  return `<h4>${esc(r.person.name)}</h4><div class="sub">${esc(when)}</div>${body}`;
 }
 
 function wireChart() {
@@ -371,18 +485,16 @@ function wireChart() {
   chart.addEventListener('mousemove', (e) => {
     const track = e.target.closest('.tv-track');
     const rowEl = e.target.closest('.tv-row');
-    if (!track || !rowEl || rowEl.classList.contains('tv-head')) { tip.hidden = true; return; }
-    const x = e.clientX - track.getBoundingClientRect().left;
-    const html = tooltipFor(rowEl, x);
+    if (!track || !rowEl || !rowEl.dataset.row) { tip.hidden = true; return; }
+    const html = tooltipFor(rowEl, e.clientX - track.getBoundingClientRect().left);
     if (!html) { tip.hidden = true; return; }
     tip.innerHTML = html;
     tip.hidden = false;
     const pad = 14;
-    const { innerWidth: W, innerHeight: H } = window;
     const r = tip.getBoundingClientRect();
     let left = e.clientX + pad; let top = e.clientY + pad;
-    if (left + r.width > W - 4) left = e.clientX - r.width - pad;
-    if (top + r.height > H - 4) top = e.clientY - r.height - pad;
+    if (left + r.width > innerWidth - 4) left = e.clientX - r.width - pad;
+    if (top + r.height > innerHeight - 4) top = e.clientY - r.height - pad;
     tip.style.left = `${Math.max(4, left)}px`;
     tip.style.top = `${Math.max(4, top)}px`;
   });
@@ -403,15 +515,18 @@ function wireChart() {
 // ---- boot --------------------------------------------------------------------
 async function main() {
   state.config = await loadConfig();
+  applyTheme(state.config.ui.theme);
   wireToolbar();
   wireChart();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !changes[CONFIG_KEY]) return;
     if (JSON.stringify(changes[CONFIG_KEY].newValue) === lastSaved) return; // our own write
     state.config = normalizeConfig(changes[CONFIG_KEY].newValue);
+    applyTheme(state.config.ui.theme);
     refresh();
   });
   await refresh();
+  if (await syncOutlookCalendar()) refresh();
 }
 
 main().catch((e) => setStatus(`<span class="err">⚠ ${esc(e.message)}</span>`));

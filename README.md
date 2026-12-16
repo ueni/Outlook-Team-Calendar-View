@@ -11,7 +11,13 @@ group definitions, with switchable **filter profiles**.
   than the group's *minimum available* are present.
 - Filter profiles: groups, entry types, minimum length, subject include/exclude keywords,
   working-day hours (half-day detection), days/weeks, range, weekends, "only people with entries".
-- Density S/M/L, people search, table view, CSV export, config import/export (share groups with colleagues).
+- Readability: month lines, alternating week bands, zebra rows, week numbers (KW) and a today marker.
+- Weeks follow **your Outlook settings** (first day of week, week numbering rule, work days), read automatically
+  from Outlook, or set manually under Settings → General.
+- Real-time quick filter (people, groups or entry subjects, with highlight), status chips with counts,
+  group selection in the main view.
+- Fluent 2 UI (Fluent UI Web Components, the design system Outlook uses), light / dark / auto theme.
+- Density S/M/L, table view, CSV export, config import/export (share groups with colleagues).
 - "Team view" button inside Outlook's calendar (overlay), or open it as a full tab from the toolbar icon.
 - **Import from Outlook**: Settings → *Import from Outlook* → load the calendar groups from Outlook's left pane
   (e.g. `Team: WEBER Johann`, `Kalender von Personen`) → tick one or more groups → entries are merged and
@@ -52,6 +58,11 @@ session headers stay inside the Outlook page.
 Verified against Outlook on the web (`outlook.cloud.microsoft`, Dec 2026): availability, calendar folders,
 people lookup and the calendar-pane DOM (`li[aria-label=<group>] [role=option]`). These are internal Outlook
 interfaces; if Microsoft changes them, `src/providers/owa.js` / `scrapeCalendarPane` in `src/content/outlook.js` are the places to adapt.
+
+## Build
+
+`src/vendor/fluent.js` is a committed, locally bundled copy of Fluent UI Web Components + tokens
+(MV3 extensions must not load remote code). Rebuild it after updating the packages: `npm run build:vendor`.
 
 ## Tests
 

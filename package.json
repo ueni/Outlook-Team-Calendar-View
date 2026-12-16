@@ -9,9 +9,13 @@
     "test:unit": "node --test tests/unit/*.test.js",
     "test:e2e": "node tests/e2e/run.mjs",
     "icons": "node tools/make-icons.mjs",
-    "pack": "node tools/pack.mjs"
+    "pack": "node tools/pack.mjs",
+    "build:vendor": "node tools/build-vendor.mjs"
   },
   "devDependencies": {
+    "@fluentui/tokens": "^1.0.0-alpha.25",
+    "@fluentui/web-components": "^3.2.7",
+    "esbuild": "^0.28.2",
     "puppeteer-core": "^26.2.0"
   }
 }

@@ -64,12 +64,59 @@ try {
     await page.mouse.move(5, 5);
   });
 
-  await step('status filter + week granularity + collapse', async () => {
-    await act(page, () => page.click('[data-status="workingElsewhere"]'));
+  await step('readability: month lines, week bands, zebra rows, week numbers', async () => {
+    const r = await page.evaluate(() => ({
+      months: document.querySelectorAll('.g-month').length,
+      bands: document.querySelectorAll('.g-band').length,
+      zebra: document.querySelectorAll('.tv-row.person.alt').length,
+      weekLabels: [...document.querySelectorAll('.h-week')].map((x) => x.title),
+      firstDay: document.querySelector('.h-day small')?.textContent,
+      theme: document.documentElement.dataset.theme,
+    }));
+    assert.ok(r.months >= 2, 'month lines'); assert.ok(r.bands >= 5, 'week bands'); assert.ok(r.zebra >= 5, 'zebra rows');
+    assert.equal(r.weekLabels.length, 12);
+    assert.equal(r.firstDay, 'M'); // default Monday start
+    assert.equal(r.theme, 'light');
+  });
+
+  await step('real-time quick filter (names, subjects) + highlight', async () => {
+    await page.click('#q');
+    await page.keyboard.type('anna');
+    await page.waitForFunction(() => document.querySelectorAll('.tv-row.person').length === 1);
+    assert.equal(await page.$eval('.tv-row.person mark', (m) => m.textContent.toLowerCase()), 'anna');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace');
+    await page.keyboard.type('sick');
+    await page.waitForFunction(() => { const n = document.querySelectorAll('.tv-row.person').length; return n > 0 && n < 12; });
+    await page.screenshot({ path: `${OUT}/teamview-quickfilter.png` });
+    await page.click('#clear');
+    await page.waitForFunction(() => document.querySelectorAll('.tv-row.person').length === 12);
+  });
+
+  await step('select groups shown in main view', async () => {
+    await act(page, async () => {
+      await page.click('#groups');
+      await page.waitForSelector('#groups fluent-option', { visible: true });
+      const opts = await page.$$('#groups fluent-option');
+      await opts[0].click();
+      await opts[2].click();
+      await page.keyboard.press('Escape');
+    });
+    await page.waitForFunction(() => document.querySelectorAll('.tv-row.group').length === 2);
+    await page.screenshot({ path: `${OUT}/teamview-groups.png` });
+    await act(page, () => page.click('#clear'));
+    await page.waitForFunction(() => document.querySelectorAll('.tv-row.group').length === 3);
+  });
+
+  await step('status chips + week granularity + range + collapse', async () => {
+    await act(page, () => page.click('.chip[data-status="workingElsewhere"]'));
     await page.waitForFunction(() => document.querySelector('.tv-bar.workingElsewhere'));
     await act(page, () => page.click('[data-gran="week"]'));
-    await act(page, () => page.select('#range', '26'));
-    await page.waitForFunction(() => document.querySelectorAll('.tv-head .tv-day').length === 26);
+    await act(page, async () => {
+      await page.click('#range');
+      await page.waitForSelector('#range fluent-option[value="26"]', { visible: true });
+      await page.click('#range fluent-option[value="26"]');
+    });
+    await page.waitForFunction(() => document.querySelectorAll('.h-week').length === 26);
     await act(page, () => page.click('.tv-row.group .tv-name'));
     await page.waitForSelector('.tv-row.group.collapsed');
     await page.screenshot({ path: `${OUT}/teamview-weeks.png` });
@@ -77,18 +124,54 @@ try {
     await act(page, () => page.click('[data-gran="day"]'));
     await act(page, () => page.click('[data-density="s"]'));
     await page.screenshot({ path: `${OUT}/teamview-days-compact-26w.png` });
+    await act(page, () => page.click('[data-density="m"]'));
   });
 
-  await step('profile switch + search + table view', async () => {
-    const profiles = await page.$$eval('#profile option', (o) => o.map((x) => x.value));
-    await act(page, () => page.select('#profile', profiles[2])); // dev team by week
+  await step('theme toggle: dark', async () => {
+    await act(page, () => page.click('#theme')); // auto -> light
+    await act(page, () => page.click('#theme')); // light -> dark
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    await page.screenshot({ path: `${OUT}/teamview-dark.png` });
+    await act(page, () => page.click('#theme')); // -> auto
+  });
+
+  await step('calendar weeks: Sunday start, US numbering', async () => {
+    await page.evaluate(async () => {
+      const { teamviewConfig: c } = await chrome.storage.local.get('teamviewConfig');
+      c.calendar = { mode: 'manual', weekStartDay: 0, firstWeekOfYear: 'firstDay', workDays: 62 };
+      await chrome.storage.local.set({ teamviewConfig: c });
+    });
+    await act(page, () => page.click('#today'));
+    await act(page, () => page.click('#weekends'));
+    await page.waitForFunction(() => document.querySelector('.h-day small')?.textContent === 'S' && document.querySelectorAll('.g-nonwork').length > 0);
+    await page.screenshot({ path: `${OUT}/teamview-sunday.png` });
+    await act(page, () => page.click('#weekends'));
+    await page.evaluate(async () => {
+      const { teamviewConfig: c } = await chrome.storage.local.get('teamviewConfig');
+      c.calendar = { mode: 'outlook', weekStartDay: 1, firstWeekOfYear: 'firstDay', workDays: 62 };
+      await chrome.storage.local.set({ teamviewConfig: c });
+    });
+    await page.waitForFunction(() => document.querySelector('.h-day small')?.textContent === 'M');
+  });
+
+  await step('profile switch + table view', async () => {
+    await act(page, async () => {
+      await page.click('#profile');
+      await page.waitForSelector('#profile fluent-option', { visible: true });
+      const opts = await page.$$('#profile fluent-option');
+      await opts[2].click(); // dev team by week
+    });
     await page.waitForFunction(() => document.querySelectorAll('.tv-row.group').length === 1);
-    await act(page, () => page.type('#search', 'anna'));
-    await page.waitForFunction(() => document.querySelectorAll('.tv-row.person').length === 1);
-    await page.click('[data-view="table"]');
+    await act(page, () => page.click('[data-view="table"]'));
     await page.waitForSelector('.tv-table, .tv-table-wrap .tv-empty');
     await page.screenshot({ path: `${OUT}/teamview-table.png` });
-    await page.click('[data-view="chart"]');
+    await act(page, () => page.click('[data-view="chart"]'));
+    await act(page, async () => {
+      await page.click('#profile');
+      await page.waitForSelector('#profile fluent-option', { visible: true });
+      const opts = await page.$$('#profile fluent-option');
+      await opts[0].click();
+    });
   });
 
   await step('settings page: add people, group, profile', async () => {
@@ -134,6 +217,9 @@ try {
           const Responses = body.request.Body.MailboxDataArray.map((m, i) => ({ ResponseClass: 'Success', CalendarView: { Items: [mk(i % 5, 1 + (i % 4))] } }));
           return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ Body: { Responses } }) });
         }
+        if (h.action === 'GetOwaUserConfiguration') {
+          return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ UserOptions: { WeekStartDay: 0, FirstWeekOfYear: 0, WorkingHours: { WorkDays: 62 } } }) });
+        }
         if (h.action === 'GetCalendarFolders') {
           return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ CalendarGroups: [
             { GroupName: 'Kalender von Personen', Calendars: [
@@ -174,11 +260,12 @@ try {
     await owa.click('#tv-launch');
     const frameHandle = await owa.waitForSelector('.tv-overlay iframe');
     const frame = await frameHandle.contentFrame();
-    await frame.waitForSelector('#search');
-    await frame.evaluate(() => { document.querySelector('#search').value = ''; document.querySelector('#search').dispatchEvent(new Event('input')); });
+    await frame.waitForSelector('#q');
     await frame.waitForSelector('.tv-bar.oof', { timeout: 15000 });
     assert.ok(availabilityCalls > 0, 'availability endpoint called');
     assert.ok(sawAuth, 'captured Outlook auth header was reused');
+    // week settings taken from Outlook (mock answers: Sunday start)
+    await frame.waitForFunction(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig.calendar.weekStartDay === 0, { timeout: 10000 });
     await owa.screenshot({ path: `${OUT}/outlook-overlay.png` });
 
     // Import from Outlook calendar groups (settings page, Outlook tab still open)
