@@ -2,7 +2,7 @@
 // Sections: Teams (members, directory search, import from Outlook), Views, General, Backup.
 import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
-import { defaultProfile, demoConfig, normalizeCalendar, normalizeConfig, parsePersons, uid } from '../lib/config.js';
+import { calendarKey, defaultProfile, demoConfig, normalizeCalendar, normalizeConfig, parsePersons, uid } from '../lib/config.js';
 import { STATUSES } from '../lib/engine.js';
 import { t, weekdayName, LANGS } from '../lib/i18n.js';
 import { calFromOutlook } from '../lib/dates.js';
@@ -107,8 +107,9 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
     let added = 0;
     for (const n of list) {
       if (!n?.email) continue;
-      let p = cfg().persons.find((x) => x.email.toLowerCase() === n.email.toLowerCase());
-      if (!p) { p = { id: uid('p'), name: n.name || n.email, email: n.email }; cfg().persons.push(p); }
+      // one person (= one calendar) per mailbox; teams only reference it
+      let p = cfg().persons.find((x) => calendarKey(x.email) === calendarKey(n.email));
+      if (!p) { p = { id: uid('p'), name: n.name || n.email.trim(), email: n.email.trim() }; cfg().persons.push(p); }
       if (!t.memberIds.includes(p.id)) { t.memberIds.push(p.id); added++; }
     }
     return added;

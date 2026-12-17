@@ -3,7 +3,7 @@ import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
 import { initSettings } from './settings.js';
 import { t, setLang, applyI18n, locale } from '../lib/i18n.js';
-import { loadConfig, saveConfig, CONFIG_KEY, normalizeConfig, normalizeCalendar } from '../lib/config.js';
+import { loadConfig, saveConfig, CONFIG_KEY, calendarKey, normalizeConfig, normalizeCalendar } from '../lib/config.js';
 import {
   STATUSES, buildColumns, buildRows, computeDayCells, matchEntry, quickFilter, tableRows, toCsv,
 } from '../lib/engine.js';
@@ -28,7 +28,7 @@ const state = {
   query: '',
   collapsed: new Set(JSON.parse(localStorage.getItem('tv-collapsed') || '[]')),
   // Entries per range; people are fetched on demand, so showing a team again is instant.
-  cache: { base: null, loaded: new Set(), entries: [], errors: [] },
+  cache: { base: null, loaded: new Set(), pending: new Set(), entries: [], errors: [] },
   model: null,
 };
 
@@ -73,7 +73,6 @@ function loadPersons() {
   const ids = new Set(visibleGroups().flatMap((g) => g.memberIds));
   return state.config.persons.filter((x) => ids.has(x.id));
 }
-const personKey = (p) => `${p.id}|${p.email.toLowerCase()}`;
 
 // ---- data ------------------------------------------------------------------
 async function send(msg) {
@@ -90,24 +89,34 @@ async function loadData(force = false) {
   const { start, end } = range();
   const persons = loadPersons();
   const base = `${state.config.source.type}|${+start}|${+end}`;
-  if (force || state.cache.base !== base || state.cache.fatal) state.cache = { base, loaded: new Set(), entries: [], errors: [] };
-  const missing = persons.filter((p) => !state.cache.loaded.has(personKey(p)));
-  if (!missing.length) return;
-  setStatus(`<fluent-spinner size="tiny"></fluent-spinner> ${t('line.loading', { n: missing.length })}`);
+  if (force || state.cache.base !== base || state.cache.fatal) state.cache = { base, loaded: new Set(), pending: new Set(), entries: [], errors: [] };
   const cache = state.cache;
+  // One fetch per calendar (mailbox), however many teams the person is in. Calendars count as loaded as soon
+  // as their fetch starts; a refresh meanwhile waits for it instead of fetching (and adding) them again.
+  const missing = persons.filter((p) => !cache.loaded.has(calendarKey(p.email)));
+  if (missing.length) {
+    missing.forEach((p) => cache.loaded.add(calendarKey(p.email)));
+    setStatus(`<fluent-spinner size="tiny"></fluent-spinner> ${t('line.loading', { n: missing.length })}`);
+    const job = fetchInto(cache, missing, start, end);
+    cache.pending.add(job);
+    job.finally(() => cache.pending.delete(job));
+  }
+  await Promise.all(cache.pending);
+}
+
+async function fetchInto(cache, persons, start, end) {
   try {
     const r = await send({
       type: 'fetchSchedule', source: state.config.source,
-      persons: missing.map(({ id, name, email }) => ({ id, name, email })),
+      persons: persons.map(({ id, name, email }) => ({ id, name, email })),
       start: +start, end: +end,
     });
     if (state.cache !== cache) return; // range changed meanwhile
-    missing.forEach((p) => cache.loaded.add(personKey(p)));
     cache.entries = cache.entries.concat(r.entries);
     cache.errors = cache.errors.concat(r.errors || []);
     cache.at = new Date();
   } catch (e) {
-    if (state.cache === cache) state.cache = { base: null, loaded: new Set(), entries: [], errors: [], fatal: e.message };
+    if (state.cache === cache) state.cache = { base: null, loaded: new Set(), pending: new Set(), entries: [], errors: [], fatal: e.message };
   }
 }
 
