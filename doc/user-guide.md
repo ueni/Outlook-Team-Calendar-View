@@ -43,6 +43,25 @@ Contents: [Opening](#opening-the-team-view) · [The chart](#the-chart) · [Team 
 
 The **table** button switches to a list of the filtered entries (name, type, start, end, days, subject). **⤓** exports that list as CSV.
 
+## Milestones and deliveries
+
+Each team can have milestones, for example a release, a delivery or a sprint review. They appear as **◆** in the
+team row, with a dashed line through the team's people, so you see at once who is away around that date.
+
+| Gesture | Effect |
+|---|---|
+| **Double-click** in a team row | New milestone on the day under the pointer (in week columns, the position inside the week picks the day); the editor opens for the title |
+| **Drag** a milestone left / right | Moves it to another day; the label shows the new date while dragging |
+| **Drag** it onto another team's row | Hands it over to that team |
+| **Esc** while dragging | Cancels the move |
+| **Click** a milestone | Edit title and date, or delete it |
+| **← / →** on a focused milestone | One day earlier / later (**Shift**: one week) |
+| **Delete** on a focused milestone | Removes it |
+
+Milestones are saved with the team, so they are part of the configuration backup (*Export*).
+
+![Milestones](images/milestones.png)
+
 ## Team bar
 
 ![Team bar](images/team-bar.png)

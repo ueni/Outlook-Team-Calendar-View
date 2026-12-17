@@ -1,5 +1,6 @@
 // Configuration model + persistence (chrome.storage.local).
 import { t, LANGS } from './i18n.js';
+import { normalizeMilestones } from './milestones.js';
 
 export const CONFIG_KEY = 'teamviewConfig';
 
@@ -86,6 +87,7 @@ export function normalizeConfig(cfg) {
     groups: Array.isArray(cfg.groups) ? cfg.groups.map((g) => ({
       id: g.id || uid('g'), name: g.name || 'Group', memberIds: Array.isArray(g.memberIds) ? g.memberIds : [],
       minAvailable: Number(g.minAvailable) || 0,
+      milestones: normalizeMilestones(g.milestones, () => uid('m')),
     })) : [],
     profiles: Array.isArray(cfg.profiles) && cfg.profiles.length
       ? cfg.profiles.map((p) => defaultProfile({ ...p, id: p.id || uid('prof') }))

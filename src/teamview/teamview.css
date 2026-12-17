@@ -19,8 +19,10 @@
   --week-line: rgba(0, 0, 0, 0.10);
   --month-line: rgba(0, 0, 0, 0.38);
   --today: #c50f1f;
+  --milestone: #b4009e;                   /* Fluent berry: distinct from status colours and today */
 }
 :root[data-theme="dark"] {
+  --milestone: #ee5fd8;
   --s-oof: #338ced; --s-busy: #e76624; --s-workingElsewhere: #00a888; --s-tentative: #d28e05;
   --on-oof: #fff; --on-busy: #fff; --on-workingElsewhere: #fff; --on-tentative: #0b0b0b;
   --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #b6d5f8;
@@ -217,6 +219,55 @@ body {
 .tv-heatcell .warn { color: var(--critical); }
 :root[data-theme="dark"] .tv-heatcell.below .warn { color: #ff8a8a; }
 @media (forced-colors: active) { .tv-bar { border: 1px solid CanvasText; } }
+
+/* milestones / deliveries */
+.tv-ms {
+  position: absolute; z-index: 3; top: 50%; transform: translate(-7px, -50%);
+  display: flex; align-items: center; gap: 4px; max-width: 160px; height: 22px; padding: 0 6px 0 0;
+  border: 0; background: none; color: var(--colorNeutralForeground1); font: inherit; font-size: 11px; font-weight: 600;
+  cursor: grab; touch-action: none; user-select: none; border-radius: 4px;
+}
+.tv-ms .d, .ms-sym {
+  flex: 0 0 auto; width: 11px; height: 11px; margin: 0 1px; background: var(--milestone); transform: rotate(45deg);
+  border-radius: 2px; box-shadow: 0 0 0 2px var(--colorNeutralBackground1);
+}
+.ms-sym { display: inline-block; width: 9px; height: 9px; margin: 0 3px 0 2px; }
+.tv-ms .l {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 4px; border-radius: 3px;
+  background: color-mix(in srgb, var(--colorNeutralBackground1) 85%, transparent);
+}
+.tv-ms:hover .l, .tv-ms:focus-visible .l { background: var(--colorNeutralBackground1); box-shadow: var(--shadow4); }
+.tv-ms:focus-visible { outline: 2px solid var(--colorStrokeFocus2, var(--milestone)); outline-offset: 1px; }
+.tv-ms.dragging { opacity: .35; }
+.tv-ms.ghost { pointer-events: none; z-index: 5; opacity: .95; }
+.tv-ms.ghost .l { background: var(--milestone); color: #fff; }
+body.ms-dragging, body.ms-dragging * { cursor: grabbing !important; }
+.tv-ms-line { position: absolute; z-index: 0; top: 0; bottom: 0; width: 0; border-left: 2px dashed color-mix(in srgb, var(--milestone) 55%, transparent); transform: translateX(-1px); pointer-events: none; }
+.tv-row.group .tv-track { cursor: copy; }
+.tv-tooltip .tip-ms { margin-top: 4px; }
+.tv-tooltip .hint { margin: 6px 0 0; font-style: italic; }
+@media (forced-colors: active) { .tv-ms .d, .ms-sym { background: Highlight; } .tv-ms-line { border-color: Highlight; } }
+
+.tv-ms-editor {
+  position: fixed; z-index: 60; width: 260px; display: grid; gap: 10px; padding: 12px;
+  background: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1);
+  border-radius: var(--borderRadiusLarge, 6px); box-shadow: var(--shadow16); font-size: var(--fontSizeBase200);
+}
+.tv-ms-editor .hd { font-weight: var(--fontWeightSemibold); display: flex; align-items: center; gap: 4px; }
+.tv-ms-editor label { display: grid; gap: 4px; color: var(--colorNeutralForeground2); }
+.tv-ms-editor input {
+  font: inherit; font-size: var(--fontSizeBase300); color: var(--colorNeutralForeground1); background: var(--colorNeutralBackground1);
+  border: 1px solid var(--colorNeutralStroke1); border-bottom-color: var(--colorNeutralStrokeAccessible, var(--colorNeutralStroke1));
+  border-radius: var(--borderRadiusMedium, 4px); padding: 5px 8px; color-scheme: light dark;
+}
+.tv-ms-editor input:focus { outline: none; border-bottom: 2px solid var(--colorCompoundBrandStroke, #0f6cbd); }
+.tv-ms-editor .ft { display: flex; justify-content: space-between; }
+.tv-ms-editor button {
+  font: inherit; font-weight: 600; padding: 5px 12px; border-radius: var(--borderRadiusMedium, 4px); cursor: pointer;
+  border: 1px solid var(--colorNeutralStroke1); background: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1);
+}
+.tv-ms-editor button.ok { background: var(--colorBrandBackground, #0f6cbd); border-color: transparent; color: var(--colorNeutralForegroundOnBrand, #fff); }
+.tv-ms-editor button.del { color: var(--critical); }
 
 .tv-empty { padding: 48px; color: var(--colorNeutralForeground3); text-align: center; }
 .tv-empty fluent-button { margin-top: 12px; }
