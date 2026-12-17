@@ -46,6 +46,7 @@ try {
   await page.waitForSelector('.tv-ms.ghost');
   await shot('milestone-drag', { x: 0, y: 150, width: 1440, height: 520 });
   await page.keyboard.press('Escape'); await page.mouse.up(); await sleep(100);
+  await page.evaluate(() => document.activeElement?.blur()); // no focus ring in the following pictures
 
   // tooltip on a day below minimum staffing
   const cell = await page.$('.tv-row.group .tv-heatcell.below') || await page.$('.tv-row.group .tv-heatcell');
