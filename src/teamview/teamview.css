@@ -19,6 +19,7 @@
   --week-line: rgba(0, 0, 0, 0.10);
   --month-line: rgba(0, 0, 0, 0.38);
   --today: #c50f1f;
+  --ms-lane: 20px;                         /* milestone lane on top of a team row */
   --milestone: #b4009e;                   /* Fluent berry: distinct from status colours and today */
 }
 :root[data-theme="dark"] {
@@ -221,9 +222,11 @@ body {
 @media (forced-colors: active) { .tv-bar { border: 1px solid CanvasText; } }
 
 /* milestones / deliveries */
+.tv-row.group.has-ms { height: calc(var(--row-h) + 8px + var(--ms-lane)); }
+.tv-row.group.has-ms .tv-heatcell { top: calc(4px + var(--ms-lane)); }
 .tv-ms {
-  position: absolute; z-index: 3; top: 50%; transform: translate(-7px, -50%);
-  display: flex; align-items: center; gap: 4px; max-width: 160px; height: 22px; padding: 0 6px 0 0;
+  position: absolute; z-index: 3; top: calc(var(--ms-lane) / 2 + 1px); transform: translate(-7px, -50%);
+  display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px 0 0;
   border: 0; background: none; color: var(--colorNeutralForeground1); font: inherit; font-size: 11px; font-weight: 600;
   cursor: grab; touch-action: none; user-select: none; border-radius: 4px;
 }
@@ -233,13 +236,14 @@ body {
 }
 .ms-sym { display: inline-block; width: 9px; height: 9px; margin: 0 3px 0 2px; }
 .tv-ms .l {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 4px; border-radius: 3px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; border-radius: 3px; line-height: 16px;
   background: color-mix(in srgb, var(--colorNeutralBackground1) 85%, transparent);
 }
 .tv-ms:hover .l, .tv-ms:focus-visible .l { background: var(--colorNeutralBackground1); box-shadow: var(--shadow4); }
 .tv-ms:focus-visible { outline: 2px solid var(--colorStrokeFocus2, var(--milestone)); outline-offset: 1px; }
 .tv-ms.dragging { opacity: .35; }
 .tv-ms.ghost { pointer-events: none; z-index: 5; opacity: .95; }
+.tv-row.group:not(.has-ms) .tv-ms.ghost { top: 50%; }
 .tv-ms.ghost .l { background: var(--milestone); color: #fff; }
 body.ms-dragging, body.ms-dragging * { cursor: grabbing !important; }
 .tv-ms-line { position: absolute; z-index: 0; top: 0; bottom: 0; width: 0; border-left: 2px dashed color-mix(in srgb, var(--milestone) 55%, transparent); transform: translateX(-1px); pointer-events: none; }

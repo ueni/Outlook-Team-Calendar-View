@@ -12,15 +12,25 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 export const fmtDay = (key, opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) => parseDayKey(key).toLocaleDateString(locale(), opts);
 const titleOf = (m) => m.title || t('ms.default');
 
-/** Diamonds for a team row. */
+/**
+ * Diamonds for a team row (drawn in their own lane above the absence counts).
+ * A label gets the room up to the next milestone; too little room → no label (title in tooltip / aria).
+ */
 export function milestoneMarks(group, model) {
-  return (group.milestones || []).map((m) => {
-    const x = dayToX(model.columns, model.colW, m.date);
-    if (x == null) return '';
+  const width = model.columns.length * model.colW;
+  const shown = (group.milestones || [])
+    .map((m) => ({ m, x: dayToX(model.columns, model.colW, m.date) }))
+    .filter((v) => v.x != null)
+    .sort((a, b) => a.x - b.x);
+  return shown.map(({ m, x }, i) => {
+    const room = Math.min(LABEL_MAX, (shown[i + 1]?.x ?? width + 7) - x - 14);
+    const label = room >= LABEL_MIN ? `<span class="l" style="max-width:${room - 14}px">${esc(titleOf(m))}</span>` : '';
     return `<button type="button" class="tv-ms" data-ms="${esc(m.id)}" style="left:${x}px"
-      aria-label="${esc(t('ms.aria', { title: titleOf(m), date: fmtDay(m.date) }))}"><span class="d"></span><span class="l">${esc(titleOf(m))}</span></button>`;
+      aria-label="${esc(t('ms.aria', { title: titleOf(m), date: fmtDay(m.date) }))}"><span class="d"></span>${label}</button>`;
   }).join('');
 }
+const LABEL_MIN = 54; // below this a label would show only one or two letters
+const LABEL_MAX = 170;
 
 /** Thin vertical lines through the team's person rows. */
 export function milestoneLines(group, model) {

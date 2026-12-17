@@ -428,9 +428,10 @@ function renderChart(model) {
         cells += `<div class="tv-heatcell${a.below ? ' below' : ''}" style="left:${i * colW + 1}px;width:${colW - 2}px;background:${lvl ? `var(--seq-${lvl})` : 'transparent'};color:${lvl ? `var(--seq-ink-${lvl})` : 'inherit'}">${txt}</div>`;
       });
       msLines = milestoneLines(r.group, model);
-      html += `<div class="tv-row group${collapsed ? ' collapsed' : ''}" data-row="${ri}" data-group="${esc(r.group.id)}">
+      const marks = milestoneMarks(r.group, model);
+      html += `<div class="tv-row group${collapsed ? ' collapsed' : ''}${marks ? ' has-ms' : ''}" data-row="${ri}" data-group="${esc(r.group.id)}">
         <div class="tv-name" role="button" tabindex="0" aria-expanded="${!collapsed}"><span class="caret">${icons.chevronRight}</span><span class="n">${highlight(r.group.name)}</span><span class="count">${r.members}</span></div>
-        <div class="tv-track" style="width:${width}px">${cells}${milestoneMarks(r.group, model)}</div></div>`;
+        <div class="tv-track" style="width:${width}px">${cells}${marks}</div></div>`;
       return;
     }
     if (collapsed) return;
