@@ -27,6 +27,16 @@ Outlook itself does: from inside your signed-in Outlook tab.
 Pure logic lives in `src/lib/` (dates and week numbering, filtering, aggregation, columns, merged bars), so it is
 unit-tested without a browser.
 
+## People, teams and calendars
+
+People are stored once per mailbox (email address, case-insensitive); teams only hold references
+(`memberIds`) to them. Someone in several teams is one person with one calendar, and a configuration that
+contains the same mailbox twice is merged when it is read.
+
+The team view loads only the calendars of the shown teams, each once per date range. A refresh while
+calendars are still loading waits for them instead of requesting them again, so the table and CSV export
+never list an entry twice. A new date range, another data source or *Reload* starts over.
+
 ## Outlook interfaces used
 
 All calls go to Outlook's own web service, `POST /owa/service.svc?action=…`, with the same headers Outlook uses:

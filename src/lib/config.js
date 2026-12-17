@@ -4,6 +4,9 @@ import { normalizeMilestones } from './milestones.js';
 
 export const CONFIG_KEY = 'teamviewConfig';
 
+/** A person's calendar is identified by the mailbox address (case-insensitive). */
+export const calendarKey = (email) => String(email ?? '').trim().toLowerCase();
+
 export function uid(prefix = 'id') {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -70,6 +73,35 @@ export function demoConfig() {
   };
 }
 
+/**
+ * One person per mailbox: people with the same email address (case-insensitive) are merged into the first one,
+ * teams keep references (memberIds) only to existing people, each at most once.
+ */
+export function normalizePeople(rawPersons, rawGroups) {
+  const persons = [];
+  const byKey = new Map();  // calendarKey → person
+  const idMap = new Map();  // any original id → canonical id
+  for (const p of Array.isArray(rawPersons) ? rawPersons : []) {
+    if (!p?.email) continue;
+    const key = calendarKey(p.email);
+    let person = byKey.get(key);
+    if (!person) {
+      person = { id: p.id || uid('p'), name: p.name || String(p.email).trim(), email: String(p.email).trim() };
+      byKey.set(key, person);
+      persons.push(person);
+    } else if ((!person.name || person.name === person.email) && p.name) person.name = p.name;
+    if (p.id) idMap.set(p.id, person.id);
+  }
+  const groups = (Array.isArray(rawGroups) ? rawGroups : []).filter(Boolean).map((g) => ({
+    id: g.id || uid('g'),
+    name: g.name || 'Group',
+    memberIds: [...new Set((Array.isArray(g.memberIds) ? g.memberIds : []).map((id) => idMap.get(id)).filter(Boolean))],
+    minAvailable: Number(g.minAvailable) || 0,
+    milestones: normalizeMilestones(g.milestones, () => uid('m')),
+  }));
+  return { persons, groups };
+}
+
 /** Make sure a (possibly imported / older) config has all fields. */
 export function normalizeConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return demoConfig();
@@ -81,21 +113,12 @@ export function normalizeConfig(cfg) {
       theme: ['light', 'dark', 'auto'].includes(cfg.ui?.theme) ? cfg.ui.theme : 'auto',
       lang: ['auto', ...LANGS].includes(cfg.ui?.lang) ? cfg.ui.lang : 'auto',
     },
-    persons: Array.isArray(cfg.persons) ? cfg.persons.filter((p) => p && p.email).map((p) => ({
-      id: p.id || uid('p'), name: p.name || p.email, email: String(p.email).trim(),
-    })) : [],
-    groups: Array.isArray(cfg.groups) ? cfg.groups.map((g) => ({
-      id: g.id || uid('g'), name: g.name || 'Group', memberIds: Array.isArray(g.memberIds) ? g.memberIds : [],
-      minAvailable: Number(g.minAvailable) || 0,
-      milestones: normalizeMilestones(g.milestones, () => uid('m')),
-    })) : [],
+    ...normalizePeople(cfg.persons, cfg.groups),
     profiles: Array.isArray(cfg.profiles) && cfg.profiles.length
       ? cfg.profiles.map((p) => defaultProfile({ ...p, id: p.id || uid('prof') }))
       : [defaultProfile()],
     activeProfileId: cfg.activeProfileId,
   };
-  const ids = new Set(out.persons.map((p) => p.id));
-  out.groups.forEach((g) => { g.memberIds = g.memberIds.filter((id) => ids.has(id)); });
   if (!out.profiles.some((p) => p.id === out.activeProfileId)) out.activeProfileId = out.profiles[0].id;
   return out;
 }

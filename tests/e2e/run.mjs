@@ -356,6 +356,7 @@ try {
     watch(owa, 'outlook-mock');
     await owa.setRequestInterception(true);
     let availabilityCalls = 0;
+    const requestedMailboxes = [];
     let sawAuth = false;
     owa.on('request', (req) => {
       const u = req.url();
@@ -365,6 +366,8 @@ try {
           availabilityCalls++;
           sawAuth = h.authorization === 'Bearer MOCKTOKEN';
           const body = JSON.parse(req.postData());
+          const win = body.request.Body.FreeBusyViewOptions.TimeWindow;
+          requestedMailboxes.push(...body.request.Body.MailboxDataArray.map((m) => `${m.Email.Address.toLowerCase()}|${win.StartTime}|${win.EndTime}`));
           const now = new Date();
           const mk = (dayOffset, len) => {
             const s = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + dayOffset));
@@ -401,11 +404,19 @@ try {
     await owa.goto('https://outlook.office.com/calendar/view/month');
     await owa.waitForSelector('#tv-launch', { timeout: 10000 });
 
+    // The extension tab would load its own copy as a second view; keep it on a page without data for this step.
+    await page.goto(`${base}/src/popup/popup.html`);
     // Switch config to Outlook source.
     await page.evaluate(async () => {
       const { teamviewConfig: c } = await chrome.storage.local.get('teamviewConfig');
       c.source = { type: 'owa' };
       c.activeProfileId = c.profiles[0].id;
+      c.profiles[0].groupIds = [];
+      // the same person in two teams, once more as a second entry with the same mailbox
+      const first = c.persons.find((p) => p.id === c.groups[0].memberIds[0]);
+      c.groups[1].memberIds.push(first.id);
+      c.persons.push({ id: 'dup-person', name: first.name, email: ` ${first.email.toUpperCase()}` });
+      c.groups[2].memberIds.push('dup-person');
       await chrome.storage.local.set({ teamviewConfig: c });
     });
     // Status check from settings
@@ -420,6 +431,17 @@ try {
     await frame.waitForSelector('.tv-bar.oof', { timeout: 15000 });
     assert.ok(availabilityCalls > 0, 'availability endpoint called');
     assert.ok(sawAuth, 'captured Outlook auth header was reused');
+    // every calendar is requested once, although one person is in three teams (once as a duplicate entry)
+    const cfgNow = await frame.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
+    assert.equal(new Set(requestedMailboxes).size, requestedMailboxes.length, `a calendar was requested twice for the same time window`);
+    const mailboxes = new Set(requestedMailboxes.map((k) => k.split('|')[0]));
+    assert.equal(mailboxes.size, new Set(cfgNow.persons.map((p) => p.email.trim().toLowerCase())).size);
+    // table view: no entry twice
+    await frame.click('[data-view="table"]');
+    await frame.waitForSelector('table tbody tr');
+    const trs = await frame.$$eval('table tbody tr', (rows) => rows.map((r) => r.textContent));
+    assert.equal(new Set(trs).size, trs.length, 'table rows are unique');
+    await frame.click('[data-view="chart"]');
     // week settings taken from Outlook (mock answers: Sunday start)
     await frame.waitForFunction(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig.calendar.weekStartDay === 0, { timeout: 10000 });
     await owa.screenshot({ path: `${OUT}/outlook-overlay.png` });
