@@ -64,6 +64,89 @@ try {
     await page.mouse.move(5, 5);
   });
 
+  await step('milestones: double-click adds, edit, drag to other day and team, keyboard, Esc, delete', async () => {
+    const cfg = () => page.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
+    const msOf = async () => (await cfg()).groups.map((g) => g.milestones.map((m) => `${m.date}|${m.title}`));
+    const geo = () => page.evaluate(() => {
+      const tracks = [...document.querySelectorAll('.tv-row.group .tv-track')].map((t) => { const r = t.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2 }; });
+      return { tracks, colW: document.querySelector('.h-day').getBoundingClientRect().width };
+    });
+    const msLeft = () => page.$eval('.tv-ms', (b) => parseFloat(b.style.left));
+    await idle(page);
+    let g = await geo();
+    // double-click in the first team's row, 6th column
+    await page.mouse.click(g.tracks[0].x + g.colW * 5.5, g.tracks[0].y, { count: 2 });
+    await page.waitForSelector('.tv-ms-editor:not([hidden]) #msTitle');
+    assert.equal(Math.round(await msLeft()), Math.round(g.colW * 5.5));
+    await page.keyboard.type('Release 1');
+    // colour picker: 6 swatches, click previews at once, arrow key moves the choice, Enter saves
+    assert.equal(await page.$$eval('.tv-ms-editor .sw', (s) => s.length), 6);
+    await page.click('.tv-ms-editor .sw[data-c="green"]');
+    assert.equal(await page.$eval('.tv-ms', (b) => b.dataset.c), 'green', 'live preview');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.$eval('.tv-ms-editor .sw[aria-checked="true"]', (b) => b.dataset.c), 'teal');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('.tv-ms .l')?.textContent === 'Release 1');
+    const [first] = (await msOf())[0];
+    assert.match(first, /\|Release 1$/);
+    assert.equal((await cfg()).groups[0].milestones[0].color, 'teal');
+    assert.equal(await page.$eval('.tv-ms .l', (l) => getComputedStyle(l).backgroundColor), 'rgb(0, 114, 122)', 'label chip in the chosen colour');
+    assert.equal(await page.$$eval('.tv-ms-line', (l) => l.length) > 0, true, 'line through the team rows');
+
+    // drag 3 columns to the right and down onto the second team
+    g = await geo();
+    let b = await page.$eval('.tv-ms .d', (d) => { const r = d.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await page.mouse.move(b.x, b.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x + g.colW, b.y, { steps: 3 });
+    await page.mouse.move(b.x + g.colW * 3, g.tracks[1].y, { steps: 6 });
+    await page.waitForSelector('.tv-ms.ghost');
+    await page.screenshot({ path: `${OUT}/milestone-drag.png` });
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelectorAll('.tv-row.group')[1].querySelector('.tv-ms'));
+    let ms = await msOf();
+    assert.equal(ms[0].length, 0); assert.equal(ms[1].length, 1);
+    assert.equal(Math.round(await msLeft()), Math.round(g.colW * 8.5));
+    assert.equal(await page.$('.tv-ms-editor:not([hidden])'), null, 'a drag does not open the editor');
+
+    // Esc cancels a drag
+    b = await page.$eval('.tv-ms .d', (d) => { const r = d.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await page.mouse.move(b.x, b.y); await page.mouse.down();
+    await page.mouse.move(b.x + g.colW * 4, b.y, { steps: 5 });
+    await page.keyboard.press('Escape');
+    assert.equal(await page.$('.tv-ms.ghost'), null, 'ghost removed on Esc');
+    await page.mouse.up();
+    await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual(await msOf(), ms);
+    assert.equal(await page.$('.tv-ms-editor:not([hidden])'), null, 'releasing a cancelled drag does not open the editor');
+
+    // keyboard: → moves one day, Delete removes
+    await page.focus('.tv-ms');
+    const leftBefore = await msLeft();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction((x) => parseFloat(document.querySelector('.tv-ms').style.left) > x, {}, leftBefore);
+    assert.notDeepEqual(await msOf(), ms);
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('tv-ms')), true, 'focus stays on the milestone');
+
+    // click opens the editor; change the date there
+    await page.click('.tv-ms .l');
+    await page.waitForSelector('.tv-ms-editor:not([hidden]) #msDate');
+    const date = (await msOf())[1][0].split('|')[0];
+    const [y, mo, d] = date.split('-').map(Number);
+    const later = new Date(y, mo - 1, d + 2);
+    const laterKey = `${later.getFullYear()}-${String(later.getMonth() + 1).padStart(2, '0')}-${String(later.getDate()).padStart(2, '0')}`;
+    await page.$eval('#msDate', (i, v) => { i.value = v; }, laterKey);
+    await page.click('#msOk');
+    await page.waitForFunction(() => document.querySelector('.tv-ms-editor').hidden);
+    assert.equal((await msOf())[1][0].split('|')[0], laterKey);
+    await page.screenshot({ path: `${OUT}/milestone.png` });
+
+    await page.focus('.tv-ms');
+    await page.keyboard.press('Delete');
+    await page.waitForFunction(() => !document.querySelector('.tv-ms'));
+    assert.deepEqual((await msOf()).flat(), []);
+  });
+
   await step('readability: month lines, week bands, zebra rows, week numbers', async () => {
     const r = await page.evaluate(() => ({
       months: document.querySelectorAll('.g-month').length,
