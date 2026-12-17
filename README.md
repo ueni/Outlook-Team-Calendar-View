@@ -13,6 +13,7 @@
   <img alt="Manifest V3" src="https://img.shields.io/badge/manifest-v3-0f6cbd">
   <img alt="Edge · Chrome · Chromium" src="https://img.shields.io/badge/Edge%20%C2%B7%20Chrome%20%C2%B7%20Chromium-116%2B-00b894">
   <img alt="Created with AI" src="https://img.shields.io/badge/created%20with-AI-f47230">
+  <a href="https://github.com/sponsors/ueni"><img alt="Sponsor" src="https://img.shields.io/badge/sponsor-%E2%99%A5-db61a2"></a>
 </p>
 
 <p align="center">
@@ -132,6 +133,17 @@ Details: [how it works](doc/how-it-works.md).
 | 📘 [User guide](doc/user-guide.md) | Chart, milestones, team bar, filters, views, settings, backup |
 | ⚙️ [How it works](doc/how-it-works.md) | Architecture, Outlook interfaces, privacy and security |
 | 🛠️ [Development](doc/development.md) | Project layout, build, tests, screenshots, icons |
+
+## Support the project
+
+Outlook Team Calendar View is free and open source, and it is built in spare time. If it saves you or your team time
+when planning holidays and releases, you can support its development:
+
+- ♥ **[Sponsor on GitHub](https://github.com/sponsors/ueni)**, once or monthly
+- ⭐ **Star the repository**, so more people find it
+- 🐞 **[Report bugs or suggest ideas](https://github.com/ueni/Outlook-Team-Calendar-View/issues)**
+
+Thank you!
 
 ## Author & license
 
