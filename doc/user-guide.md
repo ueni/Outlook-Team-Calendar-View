@@ -139,7 +139,8 @@ groups expanded there, so "Team: …" groups are found as well.
 A view is a saved set of filters and layout:
 
 - **What to show**: teams (none selected means all) and entry types.
-- **Entries**: minimum length in hours (for example 4 h to ignore short appointments), and "subject contains" /
+- **Entries**: minimum length in hours (default **10 h**, so only whole days count and half days or appointments are left out),
+  and "subject contains" /
   "subject does not contain" keywords (comma-separated).
 - **Layout**: days or weeks, range, start offset in weeks from this week, non-work days, only people with entries.
 - **Advanced**: working hours (used to detect half days), and how entries without a visible subject are treated.
@@ -167,7 +168,9 @@ Use **Show this view** to make it the active view in the chart; **Duplicate** an
 
 - **Export configuration** saves teams, people and views as JSON. Share it with colleagues so they get the same teams.
 - **Import configuration** replaces your configuration with a file.
-- **Reset to demo** starts over.
+- **Clear teams** (*Empty start*) removes all teams and people and resets the views to the default holiday view.
+  Data source, calendar weeks, language and theme stay as they are, so you can build your teams from scratch.
+- **Reset to demo** replaces everything with the demo configuration.
 
 ## Tips & troubleshooting
 

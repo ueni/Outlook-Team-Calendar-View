@@ -316,6 +316,40 @@ try {
     await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
   });
 
+  await step('settings: clear teams (empty start, holiday view), then reset to demo', async () => {
+    const cfg = () => page.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
+    const before = await cfg();
+    await page.click('#settings');
+    await page.waitForSelector('#settingsDrawer.open');
+    await page.click('.s-nav [data-section="backup"]');
+    await page.waitForSelector('#bClear');
+    let msg = '';
+    page.once('dialog', (d) => { msg = d.message(); d.accept(); });
+    await page.click('#bClear');
+    await page.waitForFunction(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig.groups.length === 0);
+    assert.match(msg, /Remove all \d+ teams and \d+ people/);
+    const c = await cfg();
+    assert.deepEqual([c.persons.length, c.groups.length, c.profiles.length], [0, 0, 1]);
+    assert.equal(c.profiles[0].minHours, 10);
+    assert.deepEqual(c.profiles[0].statuses, ['oof']);
+    assert.deepEqual(c.calendar, before.calendar, 'calendar weeks kept');
+    assert.deepEqual(c.ui, before.ui, 'appearance kept');
+    await page.screenshot({ path: `${OUT}/settings-backup-cleared.png` });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
+    await page.waitForSelector('#chart .tv-empty #goSettings');
+    // back to the demo for the following steps
+    await page.click('#settings');
+    await page.waitForSelector('#settingsDrawer.open');
+    await page.click('.s-nav [data-section="backup"]');
+    page.once('dialog', (d) => d.accept());
+    await page.click('#bReset');
+    await page.waitForFunction(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig.groups.length === 3);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
+    await page.waitForSelector('.tv-bar');
+  });
+
   await step('language: switch to Deutsch and back', async () => {
     await page.click('#settings');
     await page.waitForSelector('#settingsDrawer.open');
