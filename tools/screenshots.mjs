@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const OUT = `${ROOT}/doc/images`;
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
+const { seedMilestones } = await import('./demo-milestones.mjs');
 const profile = mkdtempSync(join(tmpdir(), 'tv-shots-'));
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROMIUM || '/snap/bin/chromium', headless: true, pipe: true,
@@ -25,7 +26,26 @@ try {
 
   await page.goto(`${base}/src/teamview/teamview.html`);
   await idle();
+  await seedMilestones(page);
+  await idle();
   await shot('main-view');
+
+  // milestones: editor with colour choice, and a drag onto another team
+  const msBox = async (id) => page.$eval(`.tv-ms[data-ms="${id}"] .d`, (d) => { const r = d.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await page.click('.tv-ms[data-ms="demo-ms-1"] .l');
+  await page.waitForSelector('.tv-ms-editor:not([hidden])');
+  await page.click('.tv-ms-editor .sw[data-c="berry"]');
+  await page.$eval('#msTitle', (i) => i.blur());
+  await shot('milestone-editor', { x: 0, y: 150, width: 1440, height: 520 });
+  await page.keyboard.press('Escape');
+  const from = await msBox('demo-ms-2');
+  const target = await page.$$eval('.tv-row.group .tv-track', (t) => { const r = t[2].getBoundingClientRect(); return r.y + r.height / 2 + 8; });
+  await page.mouse.move(from.x, from.y); await page.mouse.down();
+  await page.mouse.move(from.x + 30, from.y, { steps: 4 });
+  await page.mouse.move(from.x + 150, target, { steps: 10 });
+  await page.waitForSelector('.tv-ms.ghost');
+  await shot('milestone-drag', { x: 0, y: 150, width: 1440, height: 520 });
+  await page.keyboard.press('Escape'); await page.mouse.up(); await sleep(100);
 
   // tooltip on a day below minimum staffing
   const cell = await page.$('.tv-row.group .tv-heatcell.below') || await page.$('.tv-row.group .tv-heatcell');

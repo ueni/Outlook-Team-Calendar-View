@@ -15,7 +15,7 @@ Images: `store/images/` (`npm run store:assets`).
 
 **Screenshots (1280×800):** in this order
 1. `store/images/screenshot-1-team-calendar.png`
-2. `store/images/screenshot-2-staffing.png`
+2. `store/images/screenshot-2-milestones.png`
 3. `store/images/screenshot-3-import-from-outlook.png`
 4. `store/images/screenshot-4-weeks-dark.png`
 5. `store/images/screenshot-5-deutsch.png`
@@ -29,7 +29,7 @@ Images: `store/images/` (`npm run store:assets`).
 ### Description (English)
 
 ```
-Who is away when? See the absences of your whole team, or of several teams, on one compact chart, right inside Outlook on the web.
+Who is away when, and what is due? See the absences and milestones of your whole team, or of several teams, on one compact chart, right inside Outlook on the web.
 
 Outlook shows one calendar at a time, hour by hour. To plan holidays, cover shifts or pick a release date you need the opposite: many people, many weeks, at a glance. Team Calendar View turns the calendars you can already see in Outlook into a compressed absence chart.
 
@@ -42,8 +42,11 @@ Rows are people, columns are days or calendar weeks. Consecutive absence days me
 ★ Staffing at a glance
 A heat strip per team shows how many members are away each day. Set a minimum per team and days below it are flagged with a red ▲.
 
+★ Milestones and deliveries
+Set releases, deliveries or reviews right on the team rows: double-click to add, drag to another day or onto another team, click to rename and pick one of six colours. A line through the team's rows shows at once who is away around the date.
+
 ★ Fast and focused
-One click shows or hides a team, double-click shows only that team. Only the teams you show are loaded.
+One click shows or hides a team, double-click shows only that team. Only the teams you show are loaded, and each calendar only once.
 
 ★ Filters and saved views
 Real-time quick filter for people, teams and subjects; entry types (out of office, busy, working elsewhere, tentative); minimum length; subject keywords. Save combinations as views such as "Holidays" or "Dev team by week".
@@ -66,7 +69,7 @@ Outlook and Microsoft 365 are trademarks of Microsoft Corporation. This is an in
 ### Description (Deutsch)
 
 ```
-Wer ist wann weg? Sehen Sie die Abwesenheiten Ihres ganzen Teams oder mehrerer Teams in einem kompakten Diagramm, direkt in Outlook im Web.
+Wer ist wann weg, und was steht an? Sehen Sie Abwesenheiten und Meilensteine Ihres ganzen Teams oder mehrerer Teams in einem kompakten Diagramm, direkt in Outlook im Web.
 
 Outlook zeigt einen Kalender nach dem anderen, Stunde für Stunde. Für Urlaubsplanung, Vertretungen oder einen Release-Termin brauchen Sie das Gegenteil: viele Personen, viele Wochen, auf einen Blick. Team Calendar View macht aus den Kalendern, die Sie in Outlook ohnehin sehen, ein kompaktes Abwesenheitsdiagramm.
 
@@ -79,8 +82,11 @@ Zeilen sind Personen, Spalten sind Tage oder Kalenderwochen. Aufeinanderfolgende
 ★ Besetzung auf einen Blick
 Ein Farbstreifen pro Team zeigt, wie viele Mitglieder an jedem Tag fehlen. Legen Sie ein Minimum pro Team fest – Tage darunter werden mit einem roten ▲ markiert.
 
+★ Meilensteine und Lieferungen
+Setzen Sie Releases, Lieferungen oder Reviews direkt in die Teamzeilen: Doppelklick zum Anlegen, Ziehen auf einen anderen Tag oder zu einem anderen Team, Klicken zum Umbenennen und für eine von sechs Farben. Eine Linie durch die Zeilen des Teams zeigt sofort, wer um diesen Termin herum fehlt.
+
 ★ Schnell und fokussiert
-Ein Klick blendet ein Team ein oder aus, ein Doppelklick zeigt nur dieses Team. Es werden nur die angezeigten Teams geladen.
+Ein Klick blendet ein Team ein oder aus, ein Doppelklick zeigt nur dieses Team. Es werden nur die angezeigten Teams geladen, jeder Kalender nur einmal.
 
 ★ Filter und gespeicherte Ansichten
 Schnellfilter in Echtzeit für Personen, Teams und Betreff; Eintragsarten (abwesend, gebucht, an anderem Ort tätig, mit Vorbehalt); Mindestdauer; Betreff-Stichwörter. Speichern Sie Kombinationen als Ansichten wie „Urlaub“ oder „Entwicklung nach Wochen“.
