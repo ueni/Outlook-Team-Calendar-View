@@ -24,7 +24,7 @@ export function defaultProfile(overrides = {}) {
     name: t('demo.holidays'),
     groupIds: [],              // empty = all groups
     statuses: ['oof'],
-    minHours: 4,               // ignore short blocks
+    minHours: 10,              // whole days only: ignore short blocks (half days, appointments)
     includeKeywords: '',
     excludeKeywords: '',
     unknownSubject: 'keep',    // keep | drop entries without visible subject when include keywords are set
@@ -37,6 +37,15 @@ export function defaultProfile(overrides = {}) {
     startOffsetWeeks: 0,       // relative to current week
     ...overrides,
   };
+}
+
+/**
+ * Empty start: no teams and people, the views back to the default holiday view.
+ * Keeps the data source, calendar weeks and appearance (theme, language).
+ */
+export function clearedConfig(current) {
+  const holidays = defaultProfile();
+  return { ...current, persons: [], groups: [], profiles: [holidays], activeProfileId: holidays.id };
 }
 
 export function demoConfig() {
