@@ -2,7 +2,7 @@
 // Sections: Teams (members, directory search, import from Outlook), Views, General, Backup.
 import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
-import { calendarKey, defaultProfile, demoConfig, normalizeCalendar, normalizeConfig, parsePersons, uid } from '../lib/config.js';
+import { calendarKey, clearedConfig, defaultProfile, demoConfig, normalizeCalendar, normalizeConfig, parsePersons, uid } from '../lib/config.js';
 import { STATUSES } from '../lib/engine.js';
 import { t, weekdayName, LANGS } from '../lib/i18n.js';
 import { calFromOutlook } from '../lib/dates.js';
@@ -686,6 +686,11 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
         <p class="s-muted">${esc(t('s.b.counts', { t: c.groups.length, p: c.persons.length, v: c.profiles.length }))}</p>
       </div>
       <div class="s-card">
+        <h4>${esc(t('s.b.clearTitle'))}</h4>
+        <p class="s-hint">${esc(t('s.b.clearHint'))}</p>
+        <fluent-button id="bClear" class="danger">${esc(t('s.b.clear'))}</fluent-button>
+      </div>
+      <div class="s-card">
         <h4>${esc(t('s.b.over'))}</h4>
         <p class="s-hint">${esc(t('s.b.overHint'))}</p>
         <fluent-button id="bReset" class="danger">${esc(t('s.b.reset'))}</fluent-button>
@@ -707,6 +712,11 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
         setConfig(imported); ui.teamId = null; ui.viewId = null;
         changed({ reload: true, view: true }); renderBackup();
       } catch (err) { alert(t('s.b.importFail', { msg: err.message })); } finally { e.target.value = ''; }
+    });
+    root.querySelector('#bClear').addEventListener('click', () => {
+      if (!confirm(t('s.b.confirmClear', { t: c.groups.length, p: c.persons.length }))) return;
+      setConfig(clearedConfig(cfg())); ui.teamId = null; ui.viewId = null;
+      changed({ reload: true, view: true }); renderBackup();
     });
     root.querySelector('#bReset').addEventListener('click', () => {
       if (!confirm(t('s.b.confirmReset'))) return;
