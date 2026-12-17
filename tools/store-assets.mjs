@@ -6,6 +6,7 @@ import { rmSync, mkdtempSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { seedMilestones } from './demo-milestones.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const OUT = `${ROOT}/store/images`;
@@ -29,15 +30,16 @@ try {
 
   await page.goto(`${base}/src/teamview/teamview.html`);
   await idle();
+  await seedMilestones(page);
+  await idle();
   await shot('screenshot-1-team-calendar');
 
-  // staffing tooltip
-  const cell = await page.$('.tv-row.group .tv-heatcell.below');
-  const box = await cell.boundingBox();
-  await page.mouse.move(box.x + box.width / 2 - 2, box.y + box.height / 2);
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForSelector('#tooltip:not([hidden])');
-  await shot('screenshot-2-staffing');
+  // milestones: editor with the colour choice (the store allows 5 screenshots; staffing shows on no. 1)
+  await page.click('.tv-ms[data-ms="demo-ms-1"] .l');
+  await page.waitForSelector('.tv-ms-editor:not([hidden])');
+  await page.$eval('#msTitle', (i) => i.blur());
+  await shot('screenshot-2-milestones');
+  await page.keyboard.press('Escape');
   await page.mouse.move(5, 5);
 
   // import from Outlook (fictional Outlook calendar groups)
@@ -93,7 +95,7 @@ try {
     <div style="position:absolute;left:${big ? 72 : 28}px;top:${big ? 150 : 52}px;width:${big ? 560 : 390}px">
       <img src="${logo}" style="width:${big ? 112 : 72}px;height:${big ? 112 : 72}px;display:block;margin-bottom:${big ? 24 : 14}px">
       <div style="font-size:${big ? 46 : 27}px;font-weight:700;line-height:1.1">Team Calendar View</div>
-      <div style="font-size:${big ? 22 : 15}px;opacity:.9;margin-top:${big ? 14 : 8}px;line-height:1.35">Who is away when?<br>All your teams' absences on one chart.</div>
+      <div style="font-size:${big ? 22 : 15}px;opacity:.9;margin-top:${big ? 14 : 8}px;line-height:1.35">Who is away when, and what is due?<br>Absences and milestones of all your teams on one chart.</div>
     </div>
     ${big ? `<img src="${shotUrl}" style="position:absolute;left:690px;top:70px;width:900px;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35)">` : ''}
   </body></html>`;

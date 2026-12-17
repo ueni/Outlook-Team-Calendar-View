@@ -5,7 +5,7 @@
 <h1 align="center">Outlook Team Calendar View</h1>
 
 <p align="center">
-  <b>Who is away when? See the absences of your whole team, or of several teams, on one compact chart, right inside Outlook on the web.</b>
+  <b>Who is away when, and what is due? See the absences and milestones of your whole team, or of several teams, on one compact chart, right inside Outlook on the web.</b>
 </p>
 
 <p align="center">
@@ -16,8 +16,27 @@
 </p>
 
 <p align="center">
-  <img src="doc/images/main-view.png" alt="Team calendar: three teams, three months, absences as bars, staffing heat strip per team">
+  <img src="doc/images/main-view.png" alt="Team calendar: three teams, three months, absences as bars, staffing heat strip and coloured milestones per team">
 </p>
+
+---
+
+## ✨ New: milestones and deliveries
+
+Releases, deliveries, reviews, go-lives: set them **right where you see who is away**. Each team gets its own
+milestones, and a dashed line runs through the team's rows, so a holiday clash before a release jumps out at once.
+
+<p align="center"><img src="doc/images/milestone-drag.png" alt="Dragging the milestone 'Release 2.0' from Development onto Project Management"></p>
+
+- **Double-click** a team row to set a milestone on that day. In week view, where you click inside the week picks the day.
+- **Drag** it to another day, or **onto another team** to hand it over. The label shows the new date while you drag, and **Esc** cancels.
+- **Click** it to rename it, change the date or **pick one of six colours**. The chart previews each colour as you choose.
+- **Keyboard:** **← / →** moves it by a day (**Shift**: a week), and **Delete** removes it.
+
+<p align="center"><img src="doc/images/milestone-editor.png" alt="Milestone editor with title, six colours and date"></p>
+
+Also new: **each calendar is loaded only once**, even when a person is in several teams, and nothing is listed twice.
+Switching teams on and off quickly is up to 65 % faster.
 
 ---
 
@@ -31,8 +50,8 @@ Outlook Team Calendar View turns the calendars you can already see in Outlook in
 - 👥 **Teams as you define them.** Group people your way, or take over calendar groups straight from Outlook.
 - 📅 **Weeks to months on one screen.** Rows are people, columns are days or weeks, and absences merge into bars (`5d`, `2w`).
 - 🚦 **Staffing at a glance.** A heat strip per team shows how many members are away; **▲** marks days below your minimum staffing.
-- ◆ **Milestones and deliveries per team.** Double-click a team row to set one, drag it to another day or team.
-- ⚡ **Fast and focused.** One click shows or hides a team; only the teams you show are loaded.
+- ◆ **Milestones and deliveries per team.** Double-click a team row to set one, drag it to another day or team, and give it one of six colours.
+- ⚡ **Fast and focused.** One click shows or hides a team. Only the teams you show are loaded, and each calendar only once.
 - 🔍 **Real-time filter.** Type a name, team or subject; entry-type chips with counts.
 - 🎛️ **Saved views.** For example "Holidays", "All availability" or "Dev team by week", each with its own filters.
 - 🌗 **Feels like Outlook.** Fluent 2 design, light and dark mode, and calendar weeks taken from *your* Outlook settings.
@@ -76,7 +95,7 @@ You can also add people one by one: type a name, and the company directory is se
 - **Bars** are entries: blue *out of office*, orange *busy*, green *working elsewhere*, yellow *tentative*.
 - The **team row** counts how many people are away per day, darker meaning more. A red **▲** means fewer people than
   the team's *minimum available*.
-- Double-click a **team row** to set a milestone or delivery; drag it to move it, click it to rename or delete it.
+- Double-click a **team row** to set a milestone or delivery. Drag it to move it, and click it to rename it, recolour it or delete it.
 - Hover anything for details. Use the **Teams** row to show or hide teams with one click (double-click: only this team).
 
 <p align="center"><img src="doc/images/team-bar.png" alt="Team bar: Quality Assurance hidden"></p>
@@ -90,6 +109,8 @@ You can also add people one by one: type a name, and the company directory is se
 | <img src="doc/images/weeks-6-months.png" alt="Weekly columns over six months"> | <img src="doc/images/dark-mode.png" alt="Dark mode"> |
 | **Teams settings** | **Saved views** |
 | <img src="doc/images/settings-teams.png" alt="Teams settings with directory search"> | <img src="doc/images/settings-views.png" alt="View settings"> |
+| **Milestones: drag & drop** | **Milestones: title, colour, date** |
+| <img src="doc/images/milestone-drag.png" alt="Dragging a milestone to another team"> | <img src="doc/images/milestone-editor.png" alt="Milestone editor"> |
 | **Deutsch** | **Language setting** |
 | <img src="doc/images/main-view-de.png" alt="Team calendar in German"> | <img src="doc/images/settings-language-de.png" alt="Language setting"> |
 
@@ -108,7 +129,7 @@ Details: [how it works](doc/how-it-works.md).
 
 | | |
 |---|---|
-| 📘 [User guide](doc/user-guide.md) | Chart, team bar, filters, views, settings, backup |
+| 📘 [User guide](doc/user-guide.md) | Chart, milestones, team bar, filters, views, settings, backup |
 | ⚙️ [How it works](doc/how-it-works.md) | Architecture, Outlook interfaces, privacy and security |
 | 🛠️ [Development](doc/development.md) | Project layout, build, tests, screenshots, icons |
 

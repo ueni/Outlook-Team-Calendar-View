@@ -45,22 +45,32 @@ The **table** button switches to a list of the filtered entries (name, type, sta
 
 ## Milestones and deliveries
 
-Each team can have milestones, for example a release, a delivery or a sprint review. They appear as **◆** in the
-team row, with a dashed line through the team's people, so you see at once who is away around that date.
+Each team can have milestones, for example a release, a delivery, a sprint review or a go-live. They sit in their own
+lane at the top of the team row, and a dashed line runs through the team's people, so you see at once who is
+away around that date.
+
+![Milestones on the team rows](images/main-view.png)
 
 | Gesture | Effect |
 |---|---|
 | **Double-click** in a team row | New milestone on the day under the pointer (in week columns, the position inside the week picks the day); the editor opens for the title |
-| **Drag** a milestone left / right | Moves it to another day; the label shows the new date while dragging |
+| **Drag** a milestone left / right | Moves it to another day; the label shows the new date while dragging, and the chart scrolls at its edges |
 | **Drag** it onto another team's row | Hands it over to that team |
 | **Esc** while dragging | Cancels the move |
-| **Click** a milestone | Edit title, colour (six colours, shown at once) and date, or delete it |
+| **Click** a milestone | Opens the editor: title, colour, date, delete |
 | **← / →** on a focused milestone | One day earlier / later (**Shift**: one week) |
 | **Delete** on a focused milestone | Removes it |
 
-Milestones are saved with the team, so they are part of the configuration backup (*Export*).
+![Dragging a milestone onto another team](images/milestone-drag.png)
 
-![Milestones](images/milestones.png)
+**Colours.** Pick one of six colours in the editor: berry, red, orange, green, teal or purple. The chart shows each
+choice right away, **Done** (or **Enter**) keeps it, and **Esc** goes back. Each colour has its own shade in dark
+mode. Blue is not offered, because it is the colour of absences.
+
+![Milestone editor](images/milestone-editor.png)
+
+When milestones lie close together, their labels are shortened, and the full title is shown on hover. Milestones are
+saved with the team, so they are part of the configuration backup (*Export*).
 
 ## Team bar
 
