@@ -54,7 +54,7 @@ team row, with a dashed line through the team's people, so you see at once who i
 | **Drag** a milestone left / right | Moves it to another day; the label shows the new date while dragging |
 | **Drag** it onto another team's row | Hands it over to that team |
 | **Esc** while dragging | Cancels the move |
-| **Click** a milestone | Edit title and date, or delete it |
+| **Click** a milestone | Edit title, colour (six colours, shown at once) and date, or delete it |
 | **← / →** on a focused milestone | One day earlier / later (**Shift**: one week) |
 | **Delete** on a focused milestone | Removes it |
 

@@ -16,11 +16,13 @@ test('normalizeMilestones keeps valid ones, sorted, with ids and trimmed titles'
   ], () => `m${++n}`);
   assert.deepEqual(out.map((m) => [m.id, m.date, m.title.length]), [['a', '2027-01-05', 4], ['m1', '2027-01-20', 9], ['m2', '2027-02-01', 80]]);
   assert.deepEqual(normalizeMilestones('nope', () => 'x'), []);
+  assert.deepEqual(out.map((m) => m.color), ['berry', 'berry', 'berry'], 'default colour');
+  assert.deepEqual(normalizeMilestones([{ date: '2027-01-01', color: 'teal' }, { date: '2027-01-02', color: 'pink' }], () => 'x').map((m) => m.color), ['teal', 'berry']);
 });
 
 test('config keeps milestones per team', () => {
   const cfg = normalizeConfig({ persons: [], groups: [{ id: 'g', name: 'Dev', memberIds: [], milestones: [{ id: 'm', date: '2027-01-08', title: 'Delivery' }, { date: 'bad' }] }] });
-  assert.deepEqual(cfg.groups[0].milestones, [{ id: 'm', date: '2027-01-08', title: 'Delivery' }]);
+  assert.deepEqual(cfg.groups[0].milestones, [{ id: 'm', date: '2027-01-08', title: 'Delivery', color: 'berry' }]);
 });
 
 test('day columns: day ↔ x', () => {

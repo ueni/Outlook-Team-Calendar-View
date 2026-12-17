@@ -3,13 +3,18 @@
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const MAX_TITLE = 80;
+/** Colours a milestone can have (keys; the shades for light and dark mode live in the CSS). */
+export const MS_COLORS = ['berry', 'red', 'orange', 'green', 'teal', 'purple'];
 
-/** Keep only valid milestones: { id, date: 'YYYY-MM-DD', title }. Sorted by date. */
+/** Keep only valid milestones: { id, date: 'YYYY-MM-DD', title, color }. Sorted by date. */
 export function normalizeMilestones(list, makeId) {
   if (!Array.isArray(list)) return [];
   return list
     .filter((m) => m && DAY_RE.test(m.date))
-    .map((m) => ({ id: String(m.id || makeId()), date: m.date, title: String(m.title ?? '').trim().slice(0, MAX_TITLE) }))
+    .map((m) => ({
+      id: String(m.id || makeId()), date: m.date, title: String(m.title ?? '').trim().slice(0, MAX_TITLE),
+      color: MS_COLORS.includes(m.color) ? m.color : MS_COLORS[0],
+    }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 

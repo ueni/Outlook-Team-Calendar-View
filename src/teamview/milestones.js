@@ -5,12 +5,13 @@
 //   keyboard on a milestone     → ←/→ one day, Shift+←/→ one week, Delete removes, Enter edits
 import { t, locale } from '../lib/i18n.js';
 import { parseDayKey } from '../lib/dates.js';
-import { dayToX, xToDay, stepDay, MAX_TITLE } from '../lib/milestones.js';
+import { dayToX, xToDay, stepDay, MAX_TITLE, MS_COLORS } from '../lib/milestones.js';
 import { uid } from '../lib/config.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmtDay = (key, opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) => parseDayKey(key).toLocaleDateString(locale(), opts);
 const titleOf = (m) => m.title || t('ms.default');
+const colorOf = (m) => (MS_COLORS.includes(m.color) ? m.color : MS_COLORS[0]);
 
 /**
  * Diamonds for a team row (drawn in their own lane above the absence counts).
@@ -25,7 +26,7 @@ export function milestoneMarks(group, model) {
   return shown.map(({ m, x }, i) => {
     const room = Math.min(LABEL_MAX, (shown[i + 1]?.x ?? width + 7) - x - 14);
     const label = room >= LABEL_MIN ? `<span class="l" style="max-width:${room - 14}px">${esc(titleOf(m))}</span>` : '';
-    return `<button type="button" class="tv-ms" data-ms="${esc(m.id)}" style="left:${x}px"
+    return `<button type="button" class="tv-ms" data-ms="${esc(m.id)}" data-c="${colorOf(m)}" style="left:${x}px"
       aria-label="${esc(t('ms.aria', { title: titleOf(m), date: fmtDay(m.date) }))}"><span class="d"></span>${label}</button>`;
   }).join('');
 }
@@ -36,13 +37,13 @@ const LABEL_MAX = 170;
 export function milestoneLines(group, model) {
   return (group.milestones || []).map((m) => {
     const x = dayToX(model.columns, model.colW, m.date);
-    return x == null ? '' : `<div class="tv-ms-line" style="left:${x}px"></div>`;
+    return x == null ? '' : `<div class="tv-ms-line" data-ms="${esc(m.id)}" data-c="${colorOf(m)}" style="left:${x}px"></div>`;
   }).join('');
 }
 
 /** Tooltip for a hovered milestone. */
 export function milestoneTip(group, m) {
-  return `<h4><span class="ms-sym"></span> ${esc(titleOf(m))}</h4><div class="sub">${esc(fmtDay(m.date))} · ${esc(group.name)}</div>
+  return `<h4><span class="ms-sym" data-c="${colorOf(m)}"></span> ${esc(titleOf(m))}</h4><div class="sub">${esc(fmtDay(m.date))} · ${esc(group.name)}</div>
     <div class="sub">${esc(t('ms.tipHint'))}</div>`;
 }
 
@@ -109,7 +110,7 @@ export function initMilestones({ chart, model, groups, save, hideTip }) {
     const track = chart.querySelector(`.tv-row.group[data-group="${CSS.escape(drag.to)}"] .tv-track`);
     const { columns, colW } = model();
     drag.date = xToDay(columns, colW, trackX(track, e.clientX));
-    if (!drag.ghost) { drag.ghost = document.createElement('div'); drag.ghost.className = 'tv-ms ghost'; }
+    if (!drag.ghost) { drag.ghost = document.createElement('div'); drag.ghost.className = 'tv-ms ghost'; drag.ghost.dataset.c = drag.btn.dataset.c; }
     if (drag.ghost.parentElement !== track) track.append(drag.ghost);
     const other = drag.to !== drag.from ? ` → ${esc(groupById(drag.to).name)}` : '';
     drag.ghost.innerHTML = `<span class="d"></span><span class="l">${esc(fmtDay(drag.date, { weekday: 'short', day: 'numeric', month: 'short' }))}${other}</span>`;
@@ -195,10 +196,12 @@ export function initMilestones({ chart, model, groups, save, hideTip }) {
     const btn = chart.querySelector(`.tv-ms[data-ms="${CSS.escape(id)}"]`);
     if (!hit || !btn) return;
     hideTip();
-    editing = { id, isNew };
+    editing = { id, isNew, color: colorOf(hit.m), was: colorOf(hit.m) };
     ed.setAttribute('aria-label', t('ms.editTitle', { team: hit.g.name }));
-    ed.innerHTML = `<div class="hd"><span class="ms-sym"></span>${esc(t('ms.editTitle', { team: hit.g.name }))}</div>
+    ed.innerHTML = `<div class="hd"><span class="ms-sym" data-c="${editing.color}"></span>${esc(t('ms.editTitle', { team: hit.g.name }))}</div>
       <label>${esc(t('ms.title'))}<input id="msTitle" type="text" maxlength="${MAX_TITLE}" value="${esc(hit.m.title)}" placeholder="${esc(t('ms.default'))}"></label>
+      <div class="fld"><span id="msColorLbl">${esc(t('ms.color'))}</span><div class="swatches" role="radiogroup" aria-labelledby="msColorLbl">${MS_COLORS.map((c) => `<button type="button" role="radio" class="sw" data-c="${c}"
+        aria-checked="${c === editing.color}" tabindex="${c === editing.color ? 0 : -1}" aria-label="${esc(t(`ms.c.${c}`))}" title="${esc(t(`ms.c.${c}`))}"></button>`).join('')}</div></div>
       <label>${esc(t('ms.date'))}<input id="msDate" type="date" value="${esc(hit.m.date)}" required></label>
       <div class="ft"><button type="button" class="del" id="msDel">${esc(t('ms.delete'))}</button><button type="button" class="ok" id="msOk">${esc(t('ms.done'))}</button></div>`;
     ed.hidden = false;
@@ -210,6 +213,19 @@ export function initMilestones({ chart, model, groups, save, hideTip }) {
     title.focus();
     title.select();
     ed.querySelector('#msOk').onclick = () => closeEditor(true);
+    const swatches = [...ed.querySelectorAll('.sw')];
+    const pick = (c, focus) => {
+      editing.color = c;
+      swatches.forEach((s) => { const on = s.dataset.c === c; s.setAttribute('aria-checked', on); s.tabIndex = on ? 0 : -1; if (on && focus) s.focus(); });
+      paint(id, c); // live preview in the chart
+    };
+    swatches.forEach((s) => s.addEventListener('click', () => pick(s.dataset.c)));
+    ed.querySelector('.swatches').addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      pick(MS_COLORS[(MS_COLORS.indexOf(editing.color) + d + MS_COLORS.length) % MS_COLORS.length], true);
+    });
     ed.querySelector('#msDel').onclick = async () => {
       const h = find(id);
       editing = null;
@@ -218,13 +234,21 @@ export function initMilestones({ chart, model, groups, save, hideTip }) {
     };
   }
 
+  /** Colour of a milestone's marks in the chart (and the editor's header symbol). */
+  function paint(id, c) {
+    chart.querySelectorAll(`[data-ms="${CSS.escape(id)}"]`).forEach((el) => { el.dataset.c = c; });
+    ed.querySelector('.hd .ms-sym')?.setAttribute('data-c', c);
+  }
+
   async function closeEditor(apply) {
     if (!editing) return;
-    const { id } = editing;
+    const { id, color, was } = editing;
     editing = null;
     ed.hidden = true;
     const hit = find(id);
-    if (!hit || !apply) return;
+    if (!hit) return;
+    if (!apply) { paint(id, was); return; }
+    hit.m.color = color;
     hit.m.title = ed.querySelector('#msTitle').value.trim().slice(0, MAX_TITLE);
     const date = ed.querySelector('#msDate').value;
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) hit.m.date = date;

@@ -79,10 +79,18 @@ try {
     await page.waitForSelector('.tv-ms-editor:not([hidden]) #msTitle');
     assert.equal(Math.round(await msLeft()), Math.round(g.colW * 5.5));
     await page.keyboard.type('Release 1');
+    // colour picker: 6 swatches, click previews at once, arrow key moves the choice, Enter saves
+    assert.equal(await page.$$eval('.tv-ms-editor .sw', (s) => s.length), 6);
+    await page.click('.tv-ms-editor .sw[data-c="green"]');
+    assert.equal(await page.$eval('.tv-ms', (b) => b.dataset.c), 'green', 'live preview');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.$eval('.tv-ms-editor .sw[aria-checked="true"]', (b) => b.dataset.c), 'teal');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.tv-ms .l')?.textContent === 'Release 1');
     const [first] = (await msOf())[0];
     assert.match(first, /\|Release 1$/);
+    assert.equal((await cfg()).groups[0].milestones[0].color, 'teal');
+    assert.equal(await page.$eval('.tv-ms .l', (l) => getComputedStyle(l).backgroundColor), 'rgb(0, 114, 122)', 'label chip in the chosen colour');
     assert.equal(await page.$$eval('.tv-ms-line', (l) => l.length) > 0, true, 'line through the team rows');
 
     // drag 3 columns to the right and down onto the second team
