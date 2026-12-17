@@ -31,6 +31,7 @@ Outlook Team Calendar View turns the calendars you can already see in Outlook in
 - 👥 **Teams as you define them.** Group people your way, or take over calendar groups straight from Outlook.
 - 📅 **Weeks to months on one screen.** Rows are people, columns are days or weeks, and absences merge into bars (`5d`, `2w`).
 - 🚦 **Staffing at a glance.** A heat strip per team shows how many members are away; **▲** marks days below your minimum staffing.
+- ◆ **Milestones and deliveries per team.** Double-click a team row to set one, drag it to another day or team.
 - ⚡ **Fast and focused.** One click shows or hides a team; only the teams you show are loaded.
 - 🔍 **Real-time filter.** Type a name, team or subject; entry-type chips with counts.
 - 🎛️ **Saved views.** For example "Holidays", "All availability" or "Dev team by week", each with its own filters.
@@ -75,6 +76,7 @@ You can also add people one by one: type a name, and the company directory is se
 - **Bars** are entries: blue *out of office*, orange *busy*, green *working elsewhere*, yellow *tentative*.
 - The **team row** counts how many people are away per day, darker meaning more. A red **▲** means fewer people than
   the team's *minimum available*.
+- Double-click a **team row** to set a milestone or delivery; drag it to move it, click it to rename or delete it.
 - Hover anything for details. Use the **Teams** row to show or hide teams with one click (double-click: only this team).
 
 <p align="center"><img src="doc/images/team-bar.png" alt="Team bar: Quality Assurance hidden"></p>

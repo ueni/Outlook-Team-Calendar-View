@@ -2,6 +2,8 @@ import '../vendor/fluent.js';
 import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
 import { initSettings } from './settings.js';
+import { initMilestones, milestoneMarks, milestoneLines, milestoneTip, fmtDay } from './milestones.js';
+import { milestonesIn } from '../lib/milestones.js';
 import { t, setLang, applyI18n, locale } from '../lib/i18n.js';
 import { loadConfig, saveConfig, CONFIG_KEY, normalizeConfig, normalizeCalendar } from '../lib/config.js';
 import {
@@ -222,6 +224,7 @@ function renderLegend() {
     <span title="${esc(t('legend.belowTitle'))}"><span class="warn">▲</span> ${esc(t('legend.below'))}</span>
     <span><span class="today-mark"></span>${esc(t('legend.today'))}</span>
     <span><span class="month-mark"></span>${esc(t('legend.month'))}</span>
+    <span title="${esc(t('ms.addHint'))}"><span class="ms-sym"></span> ${esc(t('legend.milestone'))}</span>
     ${p.minHours ? `<span>${esc(t('legend.minHours', { n: p.minHours }))}</span>` : ''}
     ${p.includeKeywords ? `<span>${esc(t('legend.subject', { v: p.includeKeywords }))}</span>` : ''}`;
 }
@@ -412,6 +415,7 @@ function renderChart(model) {
   const showNumbers = colW >= 18;
   let collapsed = false;
   let zebra = 0;
+  let msLines = '';
   rows.forEach((r, ri) => {
     if (r.type === 'group') {
       collapsed = state.collapsed.has(r.group.id);
@@ -423,9 +427,11 @@ function renderChart(model) {
         const txt = showNumbers ? (a.below ? '<span class="warn">▲</span>' : (Number.isInteger(a.absent) ? a.absent : a.absent.toFixed(1))) : '';
         cells += `<div class="tv-heatcell${a.below ? ' below' : ''}" style="left:${i * colW + 1}px;width:${colW - 2}px;background:${lvl ? `var(--seq-${lvl})` : 'transparent'};color:${lvl ? `var(--seq-ink-${lvl})` : 'inherit'}">${txt}</div>`;
       });
-      html += `<div class="tv-row group${collapsed ? ' collapsed' : ''}" data-row="${ri}" data-group="${esc(r.group.id)}">
+      msLines = milestoneLines(r.group, model);
+      const marks = milestoneMarks(r.group, model);
+      html += `<div class="tv-row group${collapsed ? ' collapsed' : ''}${marks ? ' has-ms' : ''}" data-row="${ri}" data-group="${esc(r.group.id)}">
         <div class="tv-name" role="button" tabindex="0" aria-expanded="${!collapsed}"><span class="caret">${icons.chevronRight}</span><span class="n">${highlight(r.group.name)}</span><span class="count">${r.members}</span></div>
-        <div class="tv-track" style="width:${width}px">${cells}</div></div>`;
+        <div class="tv-track" style="width:${width}px">${cells}${marks}</div></div>`;
       return;
     }
     if (collapsed) return;
@@ -441,7 +447,7 @@ function renderChart(model) {
     }
     html += `<div class="tv-row person${zebra++ % 2 ? ' alt' : ''}" data-row="${ri}">
       <div class="tv-name" title="${esc(r.person.email)}"><span class="n">${highlight(r.person.name)}</span></div>
-      <div class="tv-track" style="width:${width}px">${bars}</div></div>`;
+      <div class="tv-track" style="width:${width}px">${msLines}${bars}</div></div>`;
   });
   html += '</div></div>';
   chart.innerHTML = html;
@@ -524,7 +530,9 @@ function tooltipFor(rowEl, x) {
     const min = Number(r.group.minAvailable) || 0;
     return `<h4>${esc(r.group.name)}</h4><div class="sub">${esc(when)}</div>
       <div>${esc(t('tip.absent', { a: a.absent, t: a.total }))}${m.isWeek ? esc(t('tip.avg')) : ''} · <b>${esc(t('tip.available', { n: avail }))}</b></div>
-      ${min ? `<div>${a.below ? `<span style="color:var(--critical)">▲ ${esc(t('tip.belowMin', { n: min }))}</span>` : esc(t('tip.meetsMin', { n: min }))}</div>` : ''}`;
+      ${min ? `<div>${a.below ? `<span style="color:var(--critical)">▲ ${esc(t('tip.belowMin', { n: min }))}</span>` : esc(t('tip.meetsMin', { n: min }))}</div>` : ''}
+      ${milestonesIn(r.group, col).map((ms) => `<div class="tip-ms"><span class="ms-sym"></span> <b>${esc(ms.title || t('ms.default'))}</b> · ${esc(fmtDay(ms.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</div>`).join('')}
+      <div class="sub hint">${esc(t('ms.addHint'))}</div>`;
   }
   const c = r.cells[i];
   let body;
@@ -550,8 +558,11 @@ function wireChart() {
   chart.addEventListener('mousemove', (e) => {
     const track = e.target.closest('.tv-track');
     const rowEl = e.target.closest('.tv-row');
-    if (!track || !rowEl || !rowEl.dataset.row) { tip.hidden = true; return; }
-    const html = tooltipFor(rowEl, e.clientX - track.getBoundingClientRect().left);
+    if (!track || !rowEl || !rowEl.dataset.row || milestones.isBusy()) { tip.hidden = true; return; }
+    const msEl = e.target.closest('.tv-ms');
+    const group = msEl && state.config.groups.find((g) => g.id === rowEl.dataset.group);
+    const ms = group?.milestones?.find((m) => m.id === msEl.dataset.ms);
+    const html = ms ? milestoneTip(group, ms) : tooltipFor(rowEl, e.clientX - track.getBoundingClientRect().left);
     if (!html) { tip.hidden = true; return; }
     tip.innerHTML = html;
     tip.hidden = false;
@@ -592,6 +603,15 @@ const settings = initSettings({
       refresh();
     }, opts.reload || opts.view || opts.lang ? 0 : 250);
   },
+});
+
+// ---- milestones / deliveries per team ---------------------------------------------
+const milestones = initMilestones({
+  chart: $('#chart'),
+  model: () => state.model,
+  groups: () => state.config.groups,
+  save: async () => { await persist(); render(); },
+  hideTip: () => { $('#tooltip').hidden = true; },
 });
 
 // ---- boot --------------------------------------------------------------------
