@@ -1,6 +1,6 @@
 # Privacy policy – Outlook Team Calendar View
 
-*Last updated: December 16, 2026*
+*Last updated: December 18, 2026*
 
 Outlook Team Calendar View ("the extension") is a browser extension for Microsoft Edge, Google Chrome and Chromium
 that shows the absences of colleagues as a compact chart inside Outlook on the web.
@@ -10,6 +10,9 @@ that shows the absences of colleagues as a compact chart inside Outlook on the w
 - **Calendar availability in Outlook on the web.** When you open the team view, the extension asks Outlook on the
   web, from inside your own signed-in Outlook tab, for the free/busy and out-of-office information of the people
   you configured. It sees exactly what Outlook shows you; subjects only where colleagues share details with you.
+- **Automatic replies (out-of-office messages)** of the people you configured, read from Outlook on the web the same
+  way Outlook shows them when you write to someone (Outlook's "MailTips"): the reply text and, if scheduled, its
+  period. Only replies that are currently switched on are visible.
 - **Names and email addresses** of the people you add to your teams (typed in, pasted, found in your company directory
   via Outlook, or taken over from your Outlook calendar groups).
 - **Outlook settings** needed for the chart: first day of the week, week numbering and work days.
@@ -18,7 +21,7 @@ that shows the absences of colleagues as a compact chart inside Outlook on the w
 
 - Your configuration (teams, people's names and email addresses, saved views, language and theme) is stored **only
   in your browser** (`chrome.storage.local`).
-- Calendar data is kept **in memory only** while the view is open and is not stored.
+- Calendar data and automatic replies are kept **in memory only** while the view is open and are not stored.
 - The extension does **not** store your Outlook sign-in. Request headers Outlook itself uses are only held in memory
   inside your Outlook tab and are used solely for requests from that tab to Outlook.
 

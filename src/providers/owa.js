@@ -118,6 +118,90 @@ export function dedupe(entries) {
   });
 }
 
+// ---- automatic replies (MailTips) ------------------------------------------------
+// Outlook shows a colleague's automatic reply when you write to them; it reads it with GetMailTips.
+// Verified against Outlook on the web (Dec 2026): the request is not wrapped, and every
+// ResponseMessages item carries the EWS <m:MailTips> XML as MessageText. An active automatic reply
+// has <t:OutOfOffice> with the reply as escaped HTML and, when scheduled, <t:Duration> in UTC.
+
+export const MAILTIPS_BATCH = 20;
+
+export function buildMailTipsRequest(emails, sendingAs) {
+  const addr = (EmailAddress) => ({ __type: 'EmailAddress:#Exchange', EmailAddress, RoutingType: 'SMTP' });
+  return {
+    __type: 'GetMailTipsJsonRequest:#Exchange',
+    Header: HDR_UTC,
+    Body: {
+      __type: 'GetMailTipsRequest:#Exchange',
+      SendingAs: addr(sendingAs),
+      Recipients: emails.map(addr),
+      MailTipsRequested: 'OutOfOfficeMessage',
+    },
+  };
+}
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+function decodeEntities(s) {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === '#') {
+      const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1);
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
+    }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  });
+}
+
+/** Plain text of an auto-reply HTML body (no DOM in the service worker). */
+export function htmlToText(html) {
+  return decodeEntities(String(html || '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(head|style|script|title)\b[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|tr|h\d|blockquote)\s*>/gi, '\n')
+    .replace(/<[^>]*>/g, ''))
+    .replace(/\u00a0/g, ' ')
+    .split('\n').map((l) => l.replace(/[ \t\f\r]+/g, ' ').trim()).join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+const xmlTag = (xml, tag) => xml.match(new RegExp(`<t:${tag}\\b[^>]*>([\\s\\S]*?)</t:${tag}>`))?.[1];
+
+/** One <m:MailTips> XML document → { email, message, start, end } or null when no automatic reply is on. */
+export function parseMailTipXml(xml) {
+  if (typeof xml !== 'string') return null;
+  const email = decodeEntities(xmlTag(xml, 'EmailAddress') || '').trim().toLowerCase();
+  const ooo = xmlTag(xml, 'OutOfOffice');
+  if (!email || ooo == null) return null;
+  const raw = xmlTag(ooo, 'Message');
+  const message = raw ? htmlToText(decodeEntities(raw)) : '';
+  const time = (tag) => { const v = xmlTag(ooo, tag); const ms = v ? Date.parse(v.trim()) : NaN; return Number.isFinite(ms) ? ms : null; };
+  let start = time('StartTime');
+  let end = time('EndTime');
+  if (!(start != null && end > start)) { start = null; end = null; }
+  if (!message && start == null) return null; // switched on without text or schedule: nothing to show
+  return { email, message, start, end };
+}
+
+/** GetMailTips response → automatic replies of the requested people (by mailbox). */
+export function parseMailTips(json, persons) {
+  const byMail = new Map();
+  for (const p of persons) {
+    const k = String(p.email ?? '').trim().toLowerCase();
+    if (!byMail.has(k)) byMail.set(k, []);
+    byMail.get(k).push(p);
+  }
+  const msgs = json?.Body?.ResponseMessages ?? json?.ResponseMessages ?? [];
+  const list = Array.isArray(msgs) ? msgs : (msgs.Items ?? []);
+  const out = [];
+  for (const m of list) {
+    const tip = parseMailTipXml(m?.MessageText);
+    if (!tip) continue;
+    for (const p of byMail.get(tip.email) || []) out.push({ personId: p.id, ...tip });
+  }
+  return out;
+}
+
 // ---- calendar list import ------------------------------------------------------
 
 const HDR_UTC = {
