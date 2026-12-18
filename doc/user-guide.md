@@ -33,6 +33,7 @@ Contents: [Opening](#opening-the-team-view) · [The chart](#the-chart) · [Team 
   | Orange | Busy |
   | Green | Working elsewhere |
   | Yellow | Tentative |
+  | Hatched, slate outline | Automatic reply (see below) |
 
 - **The team row** is a heat strip showing how many members are away on that day, darker meaning more. In weekly mode
   it shows the average per day. A red **▲** marks days where fewer people are available than the team's *minimum
@@ -42,6 +43,24 @@ Contents: [Opening](#opening-the-team-view) · [The chart](#the-chart) · [Team 
 ![Tooltip](images/tooltip.png)
 
 The **table** button switches to a list of the filtered entries (name, type, start, end, days, subject). **⤓** exports that list as CSV.
+
+## Automatic replies
+
+![Automatic reply](images/auto-reply.png)
+
+The chart also shows the **automatic replies** (out-of-office messages) of your colleagues, the same ones Outlook shows
+you when you write to someone.
+
+- An **envelope** next to a name means that person's automatic reply is on. **Hover** it to read the reply and see
+  its period, or *no end date* when it was switched on by hand.
+- When the reply is **scheduled**, its period is drawn as a **hatched bar**. Calendar entries win on the same day,
+  so the hatching only shows on days the calendar doesn't cover: someone who forgot a calendar entry, or who is away
+  longer than the calendar says. The team row counts those days as away too.
+- The **Automatic reply** chip shows or hides the hatched bars, like the other entry types. The envelope stays, because
+  it describes the person, not a day. New views and the holiday view include automatic replies. For a view you saved
+  earlier, click the chip once to add them.
+- Exchange reports an automatic reply only **while it is on**. A reply scheduled for next month appears once it
+  starts. Replies are read when the view loads and again with **Refresh**.
 
 ## Milestones and deliveries
 

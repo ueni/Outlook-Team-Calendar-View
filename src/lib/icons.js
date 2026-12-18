@@ -19,6 +19,7 @@ export const icons = {
   copy: svg('<rect x="7" y="7" width="9" height="9" rx="1.5"/><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7"/>'),
   upload: svg('<path d="M10 13V4M6 7.5 10 3.5l4 4M4 16h12"/>'),
   warning: svg('<path d="M10 3 2.5 16h15L10 3Z"/><path d="M10 8v3.5M10 14h0"/>'),
+  autoReply: svg('<rect x="2.5" y="3.5" width="12" height="9" rx="1.5"/><path d="m3 4.5 5.5 4 5.5-4"/><path d="M10.5 16.5h7m-2.2-2.2 2.2 2.2-2.2 2.2"/>'),
   check: svg('<path d="m4.5 10.5 3.5 3.5 7.5-8"/>'),
   team: svg('<circle cx="7.5" cy="7" r="2.5"/><circle cx="13.5" cy="8" r="2"/><path d="M3 16c.5-2.5 2.3-4 4.5-4s4 1.5 4.5 4M12.5 12.3c2 0 3.6 1.2 4 3.2"/>'),
   views: svg('<path d="M3 5h14M3 10h14M3 15h8"/><circle cx="15" cy="15" r="2"/>'),

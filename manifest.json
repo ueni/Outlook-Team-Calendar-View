@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "default_locale": "en",
   "short_name": "__MSG_extShortName__",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "Nico Ueberfeldt",
   "description": "__MSG_extDescription__",
   "minimum_chrome_version": "116",

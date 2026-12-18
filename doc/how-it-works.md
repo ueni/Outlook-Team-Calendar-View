@@ -46,7 +46,8 @@ All calls go to Outlook's own web service, `POST /owa/service.svc?action=…`, w
 | `GetUserAvailabilityInternal` | Free/busy and out-of-office entries of up to 20 people per call, up to 42 days per call (the scheduling-assistant service). The body is wrapped as `{ request: { Header, Body } }`. |
 | `GetCalendarFolders` | Calendar groups and shared calendars, with owner email addresses, for the import |
 | `FindPeople` | Directory search when adding people, and email lookup for imported names |
-| `GetOwaUserConfiguration` | Your first day of the week, week-numbering rule and work days |
+| `GetOwaUserConfiguration` | Your first day of the week, week-numbering rule and work days, and your own address (sender for `GetMailTips`) |
+| `GetMailTips` | Automatic replies of up to 20 people per call (`MailTipsRequested: OutOfOfficeMessage`), as Outlook shows them when you write to someone. Each mailbox is asked once per load, independent of the date range. The answer carries the EWS `<m:MailTips>` XML in `MessageText`: `OutOfOffice/ReplyBody/Message` (escaped HTML) and, when scheduled, `Duration/StartTime`/`EndTime` (UTC). |
 
 Some calendar groups (for example *Team: …* groups) exist only in Outlook's calendar pane, so the import also reads the
 pane's DOM (`li[aria-label="<group>"] [role=option]`) and merges both sources by name.

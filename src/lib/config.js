@@ -23,7 +23,7 @@ export function defaultProfile(overrides = {}) {
     id: uid('prof'),
     name: t('demo.holidays'),
     groupIds: [],              // empty = all groups
-    statuses: ['oof'],
+    statuses: ['oof', 'autoReply'], // holidays and automatic replies
     minHours: 10,              // whole days only: ignore short blocks (half days, appointments)
     includeKeywords: '',
     excludeKeywords: '',
@@ -66,7 +66,7 @@ export function demoConfig() {
   const holidays = defaultProfile();
   const all = defaultProfile({
     name: t('demo.all'),
-    statuses: ['oof', 'busy', 'workingElsewhere', 'tentative'],
+    statuses: ['oof', 'busy', 'workingElsewhere', 'tentative', 'autoReply'],
     minHours: 0, rangeWeeks: 4,
   });
   const devWeeks = defaultProfile({

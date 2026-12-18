@@ -94,6 +94,8 @@ You can also add people one by one: type a name, and the company directory is se
 <p align="center"><img src="doc/images/tooltip.png" alt="Tooltip on a team day below minimum staffing"></p>
 
 - **Bars** are entries: blue *out of office*, orange *busy*, green *working elsewhere*, yellow *tentative*.
+- **✉ Automatic replies:** an envelope next to a name means the person's automatic reply is on. Hover it for the
+  text and the period; a scheduled period is drawn as a **hatched bar**, so you also see absences nobody put in the calendar.
 - The **team row** counts how many people are away per day, darker meaning more. A red **▲** means fewer people than
   the team's *minimum available*.
 - Double-click a **team row** to set a milestone or delivery. Drag it to move it, and click it to rename it, recolour it or delete it.
@@ -112,15 +114,18 @@ You can also add people one by one: type a name, and the company directory is se
 | <img src="doc/images/settings-teams.png" alt="Teams settings with directory search"> | <img src="doc/images/settings-views.png" alt="View settings"> |
 | **Milestones: drag & drop** | **Milestones: title, colour, date** |
 | <img src="doc/images/milestone-drag.png" alt="Dragging a milestone to another team"> | <img src="doc/images/milestone-editor.png" alt="Milestone editor"> |
+| **Automatic replies** | |
+| <img src="doc/images/auto-reply.png" alt="Automatic reply: icon, hatched period and text"> | |
 | **Deutsch** | **Language setting** |
 | <img src="doc/images/main-view-de.png" alt="Team calendar in German"> | <img src="doc/images/settings-language-de.png" alt="Language setting"> |
 
 ## Privacy
 
 The extension sees **exactly what Outlook already shows you**: free/busy and out-of-office for colleagues in your
-organisation, and subjects only where people share details with you. Private entries never show a subject.
+organisation, subjects only where people share details with you, and the automatic replies (out-of-office messages)
+Outlook shows you when you write to someone. Private entries never show a subject.
 
-- Calendar data is kept in memory only. Your configuration (teams, people, views) stays in the browser's local extension storage.
+- Calendar data and automatic replies are kept in memory only. Your configuration (teams, people, views) stays in the browser's local extension storage.
 - Your Outlook sign-in is never stored or sent anywhere; requests are made from inside your own Outlook tab.
 - It sends no telemetry and loads no remote code.
 
