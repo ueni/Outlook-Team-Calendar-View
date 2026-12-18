@@ -79,6 +79,7 @@ Install it from your browser's store. Updates then arrive automatically.
 |---|---|
 | **Microsoft Edge** | **[Get it from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/goefkjgcmblnhfochcklembodbgnhemj)** |
 | **Google Chrome**, Chromium, Brave, Vivaldi | **[Add to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/knhblonhognmmpfjdkaphpainkbannek)** |
+| **Mozilla Firefox** 140+ | Coming to Firefox Add-ons. Until then: `…-firefox.zip` from the [latest release](https://github.com/ueni/Outlook-Team-Calendar-View/releases/latest), loaded via `about:debugging` → *Load Temporary Add-on* |
 
 Then open [Outlook on the web](https://outlook.office.com/calendar), sign in, and **reload the tab once**.
 

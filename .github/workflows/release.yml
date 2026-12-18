@@ -73,8 +73,24 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
-      - name: Build extension package
+      - name: Check vendor bundle is reproducible
+        # Store reviewers (Firefox Add-ons) rebuild src/vendor/fluent.js from source: it must match byte for byte.
+        run: |
+          npm run build:vendor
+          git diff --exit-code -- src/vendor/fluent.js
+
+      - name: Build extension packages (Edge/Chrome and Firefox)
         run: npm run pack
+
+      - name: Lint Firefox package (Mozilla add-on linter)
+        run: |
+          mkdir -p dist/firefox-lint
+          unzip -q "dist/outlook-team-calendar-view-${TAG}-firefox.zip" -d dist/firefox-lint
+          npx web-ext lint --source-dir dist/firefox-lint
+          rm -rf dist/firefox-lint
+
+      - name: Source archive (for Firefox Add-ons review)
+        run: git archive --format=zip -o "dist/outlook-team-calendar-view-${TAG}-source.zip" "$TAG"
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
@@ -92,7 +108,15 @@ jobs:
 
             **Manually:**
 
-            Firefox: use **outlook-team-calendar-view-${{ env.TAG }}-firefox.zip** with `about:debugging` → *Load Temporary Add-on* (until the next restart), or install from the Firefox add-on store.
+            | File | For |
+            |---|---|
+            | `outlook-team-calendar-view-${{ env.TAG }}.zip` | Microsoft Edge, Google Chrome, Chromium |
+            | `outlook-team-calendar-view-${{ env.TAG }}-firefox.zip` | Mozilla Firefox 140+ |
+            | `outlook-team-calendar-view-${{ env.TAG }}-source.zip` | Source code with build steps (`README-BUILD.md`), for store review |
+
+            Firefox: open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** and pick the `-firefox.zip` (stays until Firefox restarts).
+
+            Edge / Chrome:
 
             1. Download **outlook-team-calendar-view-${{ env.TAG }}.zip** below and extract it.
             2. Open `edge://extensions` or `chrome://extensions` and switch on **Developer mode**.
