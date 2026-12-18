@@ -92,6 +92,8 @@ jobs:
 
             **Manually:**
 
+            Firefox: use **outlook-team-calendar-view-${{ env.TAG }}-firefox.zip** with `about:debugging` → *Load Temporary Add-on* (until the next restart), or install from the Firefox add-on store.
+
             1. Download **outlook-team-calendar-view-${{ env.TAG }}.zip** below and extract it.
             2. Open `edge://extensions` or `chrome://extensions` and switch on **Developer mode**.
             3. Click **Load unpacked** and select the extracted folder.

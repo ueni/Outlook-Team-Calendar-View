@@ -11,7 +11,7 @@
 <p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0f6cbd">
   <img alt="Manifest V3" src="https://img.shields.io/badge/manifest-v3-0f6cbd">
-  <img alt="Edge · Chrome · Chromium" src="https://img.shields.io/badge/Edge%20%C2%B7%20Chrome%20%C2%B7%20Chromium-116%2B-00b894">
+  <img alt="Edge · Chrome · Chromium · Firefox" src="https://img.shields.io/badge/Edge%20%C2%B7%20Chrome%20%C2%B7%20Firefox-supported-00b894">
   <img alt="Created with AI" src="https://img.shields.io/badge/created%20with-AI-f47230">
   <a href="https://github.com/sponsors/ueni"><img alt="Sponsor" src="https://img.shields.io/badge/sponsor-%E2%99%A5-db61a2"></a>
 </p>

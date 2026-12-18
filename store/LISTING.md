@@ -1,6 +1,7 @@
 # Chrome Web Store listing – copy & paste
 
 Package: `dist/outlook-team-calendar-view-v<version>.zip` (`npm run pack`, or the zip from the GitHub release).
+Firefox: see [LISTING-firefox.md](LISTING-firefox.md). Edge Add-ons uses the same texts as below.
 Images: `store/images/` (`npm run store:assets`).
 
 ---
