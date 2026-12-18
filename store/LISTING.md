@@ -61,7 +61,7 @@ Fluent 2 design, light and dark mode, calendar weeks taken from your own Outlook
 Works with your signed-in Outlook on the web session; no Entra ID / Azure app or admin consent needed.
 
 PRIVACY
-The extension sees exactly what Outlook already shows you: free/busy and out-of-office of colleagues, subjects only where they share details with you. Your configuration stays in your browser, calendar data is kept in memory only, and nothing is sent to the author or any third party. No tracking, no remote code.
+The extension sees exactly what Outlook already shows you: free/busy, out-of-office and automatic replies of colleagues, subjects only where they share details with you. Your configuration stays in your browser, calendar data is kept in memory only, and nothing is sent to the author or any third party. No tracking, no remote code.
 
 Works with Outlook on the web (outlook.office.com, outlook.office365.com, outlook.cloud.microsoft).
 Open source (MIT): https://github.com/ueni/Outlook-Team-Calendar-View
@@ -104,7 +104,7 @@ Fluent-2-Design, heller und dunkler Modus, Kalenderwochen aus Ihren eigenen Outl
 Funktioniert mit Ihrer angemeldeten Outlook-im-Web-Sitzung; keine Entra-ID-/Azure-App und keine Administratorzustimmung nötig.
 
 DATENSCHUTZ
-Die Erweiterung sieht genau das, was Outlook Ihnen ohnehin zeigt: frei/gebucht und Abwesenheiten von Kolleginnen und Kollegen, Betreffzeilen nur, wenn diese Details freigeben. Ihre Konfiguration bleibt in Ihrem Browser, Kalenderdaten nur im Arbeitsspeicher, und es wird nichts an den Autor oder Dritte gesendet. Kein Tracking, kein nachgeladener Code.
+Die Erweiterung sieht genau das, was Outlook Ihnen ohnehin zeigt: frei/gebucht, Abwesenheiten und automatische Antworten von Kolleginnen und Kollegen, Betreffzeilen nur, wenn diese Details freigeben. Ihre Konfiguration bleibt in Ihrem Browser, Kalenderdaten nur im Arbeitsspeicher, und es wird nichts an den Autor oder Dritte gesendet. Kein Tracking, kein nachgeladener Code.
 
 Funktioniert mit Outlook im Web (outlook.office.com, outlook.office365.com, outlook.cloud.microsoft).
 Open Source (MIT): https://github.com/ueni/Outlook-Team-Calendar-View
@@ -118,12 +118,12 @@ Outlook und Microsoft 365 sind Marken der Microsoft Corporation. Dies ist ein un
 
 **Single purpose description:**
 ```
-Shows the absences and availability of colleagues from Outlook on the web as a compact team chart (people × days/weeks), grouped into user-defined teams with filters, inside the user's Outlook tab.
+Shows the absences, availability and automatic replies of colleagues from Outlook on the web as a compact team chart (people × days/weeks), grouped into user-defined teams with filters, inside the user's Outlook tab.
 ```
 
 **Permission justification – storage:**
 ```
-Stores the user's configuration locally: teams, the names and email addresses of the team members, saved views, language and theme. Nothing is sent anywhere.
+Stores the user's configuration locally: teams, the names and email addresses of the team members, team milestones, saved views, language and theme. Nothing is sent anywhere.
 ```
 
 **Permission justification – scripting:**
