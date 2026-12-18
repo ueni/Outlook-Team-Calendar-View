@@ -329,6 +329,7 @@ try {
     await page.click('[data-vstatus="busy"]');
     await page.click('.s-nav [data-section="general"]');
     await page.waitForSelector('#gTheme');
+    assert.equal(await page.$eval('#gSponsor', (a) => a.href), 'https://github.com/sponsors/ueni');
     await page.click('#gTheme [data-val="dark"]');
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     await page.screenshot({ path: `${OUT}/settings-general-dark.png` });
@@ -479,6 +480,7 @@ try {
 
     // The extension tab would load its own copy as a second view; keep it on a page without data for this step.
     await page.goto(`${base}/src/popup/popup.html`);
+    await page.waitForFunction(() => document.querySelector('#sponsor')?.href === 'https://github.com/sponsors/ueni');
     // Switch config to Outlook source.
     await page.evaluate(async () => {
       const { teamviewConfig: c } = await chrome.storage.local.get('teamviewConfig');

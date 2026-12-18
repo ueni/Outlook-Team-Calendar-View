@@ -144,7 +144,7 @@ Details: [how it works](doc/how-it-works.md).
 Outlook Team Calendar View is free and open source, and it is built in spare time. If it saves you or your team time
 when planning holidays and releases, you can support its development:
 
-- ♥ **[Sponsor on GitHub](https://github.com/sponsors/ueni)**, once or monthly
+- ♥ **[Sponsor on GitHub](https://github.com/sponsors/ueni)**, once or monthly (also linked in the extension: toolbar popup and Settings → General)
 - ⭐ **Star the repository**, so more people find it
 - 🐞 **[Report bugs or suggest ideas](https://github.com/ueni/Outlook-Team-Calendar-View/issues)**
 

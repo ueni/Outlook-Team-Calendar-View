@@ -201,6 +201,12 @@ Use **Show this view** to make it the active view in the chart; **Duplicate** an
   Data source, calendar weeks, language and theme stay as they are, so you can build your teams from scratch.
 - **Reset to demo** replaces everything with the demo configuration.
 
+## Support the project
+
+Team Calendar View is free and open source. If it saves you time, you can support its development on
+**[GitHub Sponsors](https://github.com/sponsors/ueni)**, once or monthly. The link is also in the toolbar popup
+(**♥ Support the project**) and in **Settings → General**. It only opens the GitHub page; the extension itself sends nothing.
+
 ## Tips & troubleshooting
 
 | Problem | Solution |

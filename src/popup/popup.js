@@ -1,6 +1,7 @@
 import { loadConfig } from '../lib/config.js';
 import { applyTheme } from '../lib/theme.js';
 import { t, setLang, applyI18n } from '../lib/i18n.js';
+import { SPONSOR_URL } from '../lib/links.js';
 
 const cfg = await loadConfig();
 applyTheme(cfg.ui.theme);
@@ -16,3 +17,4 @@ const open = async (settings) => {
 };
 document.getElementById('open').addEventListener('click', () => open(false));
 document.getElementById('settings').addEventListener('click', () => open(true));
+document.getElementById('sponsor').href = SPONSOR_URL;
