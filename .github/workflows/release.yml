@@ -86,6 +86,12 @@ jobs:
           body: |
             ## Install
 
+            **From the store (recommended, updates automatically):**
+            [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/goefkjgcmblnhfochcklembodbgnhemj) · [Chrome Web Store](https://chromewebstore.google.com/detail/knhblonhognmmpfjdkaphpainkbannek)
+            The stores receive new versions a few days after a release, once they have been reviewed.
+
+            **Manually:**
+
             1. Download **outlook-team-calendar-view-${{ env.TAG }}.zip** below and extract it.
             2. Open `edge://extensions` or `chrome://extensions` and switch on **Developer mode**.
             3. Click **Load unpacked** and select the extracted folder.

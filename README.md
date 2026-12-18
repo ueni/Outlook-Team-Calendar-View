@@ -17,6 +17,12 @@
 </p>
 
 <p align="center">
+  <a href="https://microsoftedge.microsoft.com/addons/detail/goefkjgcmblnhfochcklembodbgnhemj"><img alt="Get it from Microsoft Edge Add-ons" src="https://img.shields.io/badge/Microsoft%20Edge%20Add--ons-Get%20it%20free-0f6cbd?style=for-the-badge&logo=microsoftedge&logoColor=white"></a>
+  &nbsp;
+  <a href="https://chromewebstore.google.com/detail/knhblonhognmmpfjdkaphpainkbannek"><img alt="Available in the Chrome Web Store" src="https://img.shields.io/badge/Chrome%20Web%20Store-Add%20to%20Chrome-4285f4?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+</p>
+
+<p align="center">
   Free and open source, built in spare time. If it saves your team time, <a href="https://github.com/sponsors/ueni"><b>♥ sponsor it on GitHub</b></a>.
 </p>
 
@@ -65,13 +71,27 @@ Outlook Team Calendar View turns the calendars you can already see in Outlook in
 
 ## Quick start
 
-### 1. Install (2 minutes)
+### 1. Install (1 minute)
+
+Install it from your browser's store. Updates then arrive automatically.
+
+| Browser | Install |
+|---|---|
+| **Microsoft Edge** | **[Get it from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/goefkjgcmblnhfochcklembodbgnhemj)** |
+| **Google Chrome**, Chromium, Brave, Vivaldi | **[Add to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/knhblonhognmmpfjdkaphpainkbannek)** |
+
+Then open [Outlook on the web](https://outlook.office.com/calendar), sign in, and **reload the tab once**.
+
+<details>
+<summary>Install without a store (for example to try an unreleased version)</summary>
 
 1. Download the latest **[release](https://github.com/ueni/Outlook-Team-Calendar-View/releases/latest)** zip and extract it,
    or clone this repository.
 2. Open `edge://extensions` or `chrome://extensions`, then switch on **Developer mode**.
 3. Click **Load unpacked** and select the extracted (or cloned) folder.
 4. Open [Outlook on the web](https://outlook.office.com/calendar), sign in, and **reload the tab once**.
+
+</details>
 
 > The extension starts with **demo data**, so you can look around before connecting anything.
 
@@ -149,6 +169,7 @@ Outlook Team Calendar View is free and open source, and it is built in spare tim
 when planning holidays and releases, you can support its development:
 
 - ♥ **[Sponsor on GitHub](https://github.com/sponsors/ueni)**, once or monthly (also linked in the extension: toolbar popup and Settings → General)
+- ★ **Leave a rating** in the [Edge Add-ons store](https://microsoftedge.microsoft.com/addons/detail/goefkjgcmblnhfochcklembodbgnhemj) or the [Chrome Web Store](https://chromewebstore.google.com/detail/knhblonhognmmpfjdkaphpainkbannek): good ratings are how colleagues find it
 - ⭐ **Star the repository**, so more people find it
 - 🐞 **[Report bugs or suggest ideas](https://github.com/ueni/Outlook-Team-Calendar-View/issues)**
 
