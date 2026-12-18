@@ -65,6 +65,7 @@ The extension sees exactly what Outlook already shows you: free/busy, out-of-off
 
 Works with Outlook on the web (outlook.office.com, outlook.office365.com, outlook.cloud.microsoft).
 Open source (MIT): https://github.com/ueni/Outlook-Team-Calendar-View
+Free, built in spare time. If it saves your team time, support it: https://github.com/sponsors/ueni
 
 Outlook and Microsoft 365 are trademarks of Microsoft Corporation. This is an independent project, not affiliated with or endorsed by Microsoft.
 ```
@@ -108,6 +109,7 @@ Die Erweiterung sieht genau das, was Outlook Ihnen ohnehin zeigt: frei/gebucht, 
 
 Funktioniert mit Outlook im Web (outlook.office.com, outlook.office365.com, outlook.cloud.microsoft).
 Open Source (MIT): https://github.com/ueni/Outlook-Team-Calendar-View
+Kostenlos, in der Freizeit entwickelt. Wenn es Ihrem Team Zeit spart, unterstützen Sie es: https://github.com/sponsors/ueni
 
 Outlook und Microsoft 365 sind Marken der Microsoft Corporation. Dies ist ein unabhängiges Projekt, nicht mit Microsoft verbunden oder von Microsoft unterstützt.
 ```
@@ -123,7 +125,7 @@ Shows the absences, availability and automatic replies of colleagues from Outloo
 
 **Permission justification – storage:**
 ```
-Stores the user's configuration locally: teams, the names and email addresses of the team members, team milestones, saved views, language and theme. Nothing is sent anywhere.
+Stores the user's configuration locally: teams, the names and email addresses of the team members, team milestones, saved views, language and theme, plus when the extension was first used (for a one-time "support the project" note). Nothing is sent anywhere.
 ```
 
 **Permission justification – scripting:**
