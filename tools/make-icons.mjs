@@ -14,6 +14,7 @@ const jobs = [
   [48, 'logo.svg', 'icons/icon48.png'],
   [128, 'logo.svg', 'icons/icon128.png'],
   [256, 'logo.svg', 'doc/images/logo.png'],
+  [300, 'logo.svg', 'store/images/logo-300x300.png'], // Edge Add-ons store logo
 ];
 const browser = await puppeteer.launch({ executablePath: exe, headless: true, pipe: true, args: ['--force-color-profile=srgb'] });
 const page = await browser.newPage();
