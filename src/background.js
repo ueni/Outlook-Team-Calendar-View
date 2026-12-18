@@ -1,9 +1,9 @@
 import { t, setLang } from './lib/i18n.js';
 import { loadConfig } from './lib/config.js';
-import { demoEntries } from './providers/demo.js';
+import { demoAutoReplies, demoEntries } from './providers/demo.js';
 import {
-  buildAvailabilityRequest, buildCalendarFoldersRequest, buildFindPeopleRequest, dedupe, mergeCalendarGroups,
-  parseAvailabilityResponse, parseCalendarFolders, peopleFromFindPeople, pickPerson, planJobs,
+  MAILTIPS_BATCH, buildAvailabilityRequest, buildCalendarFoldersRequest, buildFindPeopleRequest, buildMailTipsRequest,
+  dedupe, mergeCalendarGroups, parseAvailabilityResponse, parseCalendarFolders, parseMailTips, peopleFromFindPeople, pickPerson, planJobs,
 } from './providers/owa.js';
 
 const TEAMVIEW = 'src/teamview/teamview.html';
@@ -31,7 +31,7 @@ async function bridge(tabId, op, args) {
   return res.result;
 }
 
-async function fetchOwa(persons, start, end, tabId) {
+async function fetchOwa(persons, start, end, tabId, arPersons = []) {
   const tab = await findOutlookTab(tabId);
   const entries = [];
   const errors = [];
@@ -42,7 +42,30 @@ async function fetchOwa(persons, start, end, tabId) {
     entries.push(...r.entries);
     errors.push(...r.errors);
   }
-  return { entries: dedupe(entries), errors: [...new Set(errors)] };
+  let autoReplies = [];
+  try {
+    if (arPersons.length) autoReplies = await fetchAutoReplies(tab, arPersons);
+  } catch (e) {
+    errors.push(t('err.autoReplies', { e: String(e.message || e) }));
+  }
+  return { entries: dedupe(entries), errors: [...new Set(errors)], autoReplies };
+}
+
+let ownAddress = null;
+/** The automatic replies that are on right now (Outlook's MailTips, as when writing to someone). */
+async function fetchAutoReplies(tab, persons) {
+  if (!ownAddress) {
+    const conf = await bridge(tab, 'owa', { action: 'GetOwaUserConfiguration', body: {} });
+    ownAddress = conf?.SessionSettings?.UserEmailAddress || null;
+    if (!ownAddress) throw new Error('own mailbox address unknown');
+  }
+  const out = [];
+  for (let i = 0; i < persons.length; i += MAILTIPS_BATCH) {
+    const batch = persons.slice(i, i + MAILTIPS_BATCH);
+    const json = await bridge(tab, 'owa', { action: 'GetMailTips', body: buildMailTipsRequest(batch.map((p) => p.email), ownAddress) });
+    out.push(...parseMailTips(json, batch));
+  }
+  return out;
 }
 
 async function calendarGroups(senderTab) {
@@ -119,8 +142,11 @@ async function handle(msg, sender) {
   switch (msg.type) {
     case 'fetchSchedule': {
       const { source, persons, start, end } = msg;
-      if (source.type === 'owa') return fetchOwa(persons, start, end, sender.tab);
-      return { entries: demoEntries(persons, new Date(start), new Date(end)), errors: [] };
+      // automatic replies do not depend on the range: the view asks for each mailbox once
+      const ask = new Set(msg.autoReplyFor || []);
+      const arPersons = persons.filter((p) => ask.has(String(p.email ?? '').trim().toLowerCase()));
+      if (source.type === 'owa') return fetchOwa(persons, start, end, sender.tab, arPersons);
+      return { entries: demoEntries(persons, new Date(start), new Date(end)), errors: [], autoReplies: demoAutoReplies(arPersons) };
     }
     case 'owaStatus': {
       try {

@@ -8,6 +8,7 @@
   --s-workingElsewhere: #00b894; /* slot 3 aqua   */
   --s-tentative: #f2a600;        /* slot 4 yellow */
   --on-oof: #fff; --on-busy: #fff; --on-workingElsewhere: #fff; --on-tentative: #0b0b0b;
+  --s-autoReply: #5f6f94;        /* slate: a notice, not a calendar entry */
   --critical: #dc3c3d;
   --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #0f4a96;
   --seq-ink-1: #191919; --seq-ink-2: #191919; --seq-ink-3: #191919; --seq-ink-4: #fff; --seq-ink-5: #fff; --seq-ink-6: #fff;
@@ -24,6 +25,7 @@
 }
 :root[data-theme="dark"] {
   --milestone: #ee5fd8;
+  --s-autoReply: #a3b1d1;
   --s-oof: #338ced; --s-busy: #e76624; --s-workingElsewhere: #00a888; --s-tentative: #d28e05;
   --on-oof: #fff; --on-busy: #fff; --on-workingElsewhere: #fff; --on-tentative: #0b0b0b;
   --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #b6d5f8;
@@ -212,6 +214,20 @@ body {
 .tv-bar.busy { background: var(--s-busy); color: var(--on-busy); }
 .tv-bar.workingElsewhere { background: var(--s-workingElsewhere); color: var(--on-workingElsewhere); }
 .tv-bar.tentative { background: var(--s-tentative); color: var(--on-tentative); }
+/* automatic reply: light hatching with an outline, so it reads as a notice next to real calendar entries */
+.tv-bar.autoReply {
+  color: var(--colorNeutralForeground1);
+  background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, var(--s-autoReply) 34%, transparent) 0 4px,
+    color-mix(in srgb, var(--s-autoReply) 14%, transparent) 4px 8px);
+  box-shadow: inset 0 0 0 1px var(--s-autoReply);
+}
+.tv-ar { flex: 0 0 auto; display: inline-flex; color: var(--s-autoReply); cursor: help; margin-left: auto; }
+.tv-ar svg, .ar-sym svg, .tip-ar svg { width: 15px; height: 15px; }
+.ar-sym { display: inline-flex; vertical-align: -3px; color: var(--s-autoReply); }
+.tip-ar { display: inline-flex; vertical-align: -3px; color: var(--s-autoReply); }
+.tip-ar-text { margin-top: 6px; white-space: pre-line; max-width: 340px; max-height: 9.5em; overflow: hidden;
+  border-left: 2px solid var(--s-autoReply); padding-left: 8px; color: var(--colorNeutralForeground2); }
 .tv-heatcell {
   position: absolute; z-index: 1; top: 4px; bottom: 4px; border-radius: 4px; font-size: 10px; font-weight: 600;
   display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; pointer-events: none;

@@ -7,7 +7,7 @@ import { milestonesIn } from '../lib/milestones.js';
 import { t, setLang, applyI18n, locale } from '../lib/i18n.js';
 import { loadConfig, saveConfig, CONFIG_KEY, calendarKey, normalizeConfig, normalizeCalendar } from '../lib/config.js';
 import {
-  STATUSES, buildColumns, buildRows, computeDayCells, matchEntry, quickFilter, tableRows, toCsv,
+  STATUSES, autoReplyEntries, buildColumns, buildRows, computeDayCells, matchEntry, quickFilter, tableRows, toCsv,
 } from '../lib/engine.js';
 import {
   addDays, calFromOutlook, dayKey, fmtDate, fmtTime, parseDayKey, weekNumber, weekStart,
@@ -30,6 +30,8 @@ const state = {
   query: '',
   collapsed: new Set(JSON.parse(localStorage.getItem('tv-collapsed') || '[]')),
   // Entries per range; people are fetched on demand, so showing a team again is instant.
+  // automatic replies are current and independent of the range: asked once per mailbox, kept across range changes
+  ar: { source: null, asked: new Set(), byMail: new Map(), entriesFor: null, entries: [] },
   cache: { base: null, loaded: new Set(), pending: new Set(), entries: [], errors: [] },
   model: null,
 };
@@ -87,11 +89,26 @@ async function send(msg) {
   return res.result;
 }
 
+/** Calendar entries of the range plus the scheduled automatic replies. */
+function allEntries() {
+  const ar = state.ar;
+  if (!ar.byMail.size) return state.cache.entries;
+  if (ar.entriesFor !== state.config.persons) { // rebuilt when people change
+    ar.entriesFor = state.config.persons;
+    ar.entries = autoReplyEntries(state.config.persons.flatMap((p) => {
+      const a = ar.byMail.get(calendarKey(p.email));
+      return a ? [{ ...a, personId: p.id }] : [];
+    }));
+  }
+  return state.cache.entries.concat(ar.entries);
+}
+
 async function loadData(force = false) {
   const { start, end } = range();
   const persons = loadPersons();
   const base = `${state.config.source.type}|${+start}|${+end}`;
   if (force || state.cache.base !== base || state.cache.fatal) state.cache = { base, loaded: new Set(), pending: new Set(), entries: [], errors: [] };
+  if (force || state.ar.source !== state.config.source.type) state.ar = { source: state.config.source.type, asked: new Set(), byMail: new Map(), entriesFor: null, entries: [] };
   const cache = state.cache;
   // One fetch per calendar (mailbox), however many teams the person is in. Calendars count as loaded as soon
   // as their fetch starts; a refresh meanwhile waits for it instead of fetching (and adding) them again.
@@ -107,17 +124,26 @@ async function loadData(force = false) {
 }
 
 async function fetchInto(cache, persons, start, end) {
+  const ar = state.ar;
+  const autoReplyFor = [...new Set(persons.map((p) => calendarKey(p.email)))].filter((k) => !ar.asked.has(k));
+  autoReplyFor.forEach((k) => ar.asked.add(k));
   try {
     const r = await send({
       type: 'fetchSchedule', source: state.config.source,
       persons: persons.map(({ id, name, email }) => ({ id, name, email })),
-      start: +start, end: +end,
+      start: +start, end: +end, autoReplyFor,
     });
+    if (state.ar === ar && r.autoReplies?.length) {
+      // kept per mailbox, so they survive changes of teams and people (new ids, same mailbox)
+      for (const a of r.autoReplies) ar.byMail.set(calendarKey(a.email), { ...a, personId: undefined });
+      ar.entriesFor = null;
+    }
     if (state.cache !== cache) return; // range changed meanwhile
     cache.entries = cache.entries.concat(r.entries);
     cache.errors = cache.errors.concat(r.errors || []);
     cache.at = new Date();
   } catch (e) {
+    autoReplyFor.forEach((k) => ar.asked.delete(k));
     if (state.cache === cache) state.cache = { base: null, loaded: new Set(), pending: new Set(), entries: [], errors: [], fatal: e.message };
   }
 }
@@ -193,7 +219,7 @@ function statusCounts() {
   const { start, end } = range();
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   const visible = new Set(loadPersons().map((x) => x.id));
-  for (const e of state.cache.entries) {
+  for (const e of allEntries()) {
     if (!visible.has(e.personId)) continue;
     if (e.end <= +start || e.start >= +end) continue;
     if (matchEntry(e, { ...p, statuses: STATUSES })) counts[e.status]++;
@@ -234,6 +260,7 @@ function renderLegend() {
     <span><span class="today-mark"></span>${esc(t('legend.today'))}</span>
     <span><span class="month-mark"></span>${esc(t('legend.month'))}</span>
     <span title="${esc(t('ms.addHint'))}"><span class="ms-sym"></span> ${esc(t('legend.milestone'))}</span>
+    <span title="${esc(t('legend.autoReplyTitle'))}"><span class="ar-sym">${icons.autoReply}</span> ${esc(t('legend.autoReply'))}</span>
     ${p.minHours ? `<span>${esc(t('legend.minHours', { n: p.minHours }))}</span>` : ''}
     ${p.includeKeywords ? `<span>${esc(t('legend.subject', { v: p.includeKeywords }))}</span>` : ''}`;
 }
@@ -315,7 +342,7 @@ function wireToolbar() {
 }
 
 function filteredEntries() {
-  return quickFilter(state.config, state.cache.entries, state.query);
+  return quickFilter(state.config, allEntries(), state.query);
 }
 
 function exportCsv() {
@@ -455,7 +482,7 @@ function renderChart(model) {
       bars += `<div class="tv-bar ${run.status}" style="left:${left}px;width:${w}px;height:${h}px">${label}</div>`;
     }
     html += `<div class="tv-row person${zebra++ % 2 ? ' alt' : ''}" data-row="${ri}">
-      <div class="tv-name" title="${esc(r.person.email)}"><span class="n">${highlight(r.person.name)}</span></div>
+      <div class="tv-name"><span class="n" title="${esc(r.person.email)}">${highlight(r.person.name)}</span>${autoReplyOf(r.person.id) ? `<span class="tv-ar" data-person="${esc(r.person.id)}" role="img" aria-label="${esc(t('ar.on'))}">${icons.autoReply}</span>` : ''}</div>
       <div class="tv-track" style="width:${width}px">${msLines}${bars}</div></div>`;
   });
   html += '</div></div>';
@@ -482,7 +509,7 @@ function render() {
   const { start, end } = range();
   const isWeek = p.granularity === 'week';
   const columns = buildColumns(start, p.rangeWeeks, p.granularity, p.showWeekends, cal());
-  const aggCells = computeDayCells(state.cache.entries, start, end, p);
+  const aggCells = computeDayCells(allEntries(), start, end, p);
   const qf = filteredEntries();
   const cells = qf.personIds ? computeDayCells(qf.entries, start, end, p) : aggCells;
   const rows = buildRows(state.config, p, cells, columns, { personIds: qf.personIds, aggCells });
@@ -522,6 +549,24 @@ async function refresh(force = false) {
 }
 
 // ---- interaction: tooltip + collapse ----------------------------------------
+// ---- automatic replies --------------------------------------------------------
+function autoReplyOf(personId) {
+  const p = state.config.persons.find((x) => x.id === personId);
+  return (p && state.ar.byMail.get(calendarKey(p.email))) || null;
+}
+
+function autoReplyTip(personId) {
+  const a = autoReplyOf(personId);
+  const person = state.config.persons.find((p) => p.id === personId);
+  if (!a || !person) return null;
+  const d = (ms) => new Date(ms).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
+  const when = a.start != null ? t('ar.period', { from: d(a.start), to: d(a.end - 1) }) : t('ar.noDates');
+  const msg = a.message.replace(/\n{2,}/g, '\n'); // compact: no blank lines in the tooltip
+  const text = msg.length > 600 ? `${msg.slice(0, 600)}…` : msg;
+  return `<h4>${esc(person.name)}</h4><div class="sub"><span class="tip-ar">${icons.autoReply}</span> ${esc(t('ar.on'))} · ${esc(when)}</div>
+    ${text ? `<div class="tip-ar-text">${esc(text)}</div>` : ''}`;
+}
+
 function tooltipFor(rowEl, x) {
   const m = state.model;
   if (!m) return null;
@@ -567,11 +612,15 @@ function wireChart() {
   chart.addEventListener('mousemove', (e) => {
     const track = e.target.closest('.tv-track');
     const rowEl = e.target.closest('.tv-row');
+    const arEl = e.target.closest('.tv-ar');
+    if (arEl && !milestones.isBusy()) { showTipAt(e, autoReplyTip(arEl.dataset.person)); return; }
     if (!track || !rowEl || !rowEl.dataset.row || milestones.isBusy()) { tip.hidden = true; return; }
     const msEl = e.target.closest('.tv-ms');
     const group = msEl && state.config.groups.find((g) => g.id === rowEl.dataset.group);
     const ms = group?.milestones?.find((m) => m.id === msEl.dataset.ms);
-    const html = ms ? milestoneTip(group, ms) : tooltipFor(rowEl, e.clientX - track.getBoundingClientRect().left);
+    showTipAt(e, ms ? milestoneTip(group, ms) : tooltipFor(rowEl, e.clientX - track.getBoundingClientRect().left));
+  });
+  function showTipAt(e, html) {
     if (!html) { tip.hidden = true; return; }
     tip.innerHTML = html;
     tip.hidden = false;
@@ -582,7 +631,7 @@ function wireChart() {
     if (top + r.height > innerHeight - 4) top = e.clientY - r.height - pad;
     tip.style.left = `${Math.max(4, left)}px`;
     tip.style.top = `${Math.max(4, top)}px`;
-  });
+  }
   chart.addEventListener('mouseleave', () => { tip.hidden = true; });
   const toggle = (el) => {
     const g = el.closest('.tv-row.group')?.dataset.group;

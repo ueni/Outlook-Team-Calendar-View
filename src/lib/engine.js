@@ -5,17 +5,28 @@ import {
   DAY_MS, DEFAULT_CAL, addDays, dayKey, eachDay, isWorkDay, overlapMs, weekNumber, weekStart,
 } from './dates.js';
 
-export const STATUSES = ['oof', 'busy', 'workingElsewhere', 'tentative'];
+export const STATUSES = ['oof', 'busy', 'workingElsewhere', 'tentative', 'autoReply'];
 
 // When one day has several matching entries, the "strongest" status wins.
-const PRIORITY = { oof: 4, busy: 3, workingElsewhere: 2, tentative: 1 };
+// A calendar entry beats an automatic reply on the same day; the reply shows where the calendar has nothing.
+const PRIORITY = { oof: 4, busy: 3, workingElsewhere: 2, tentative: 1, autoReply: 0 };
 
 export const STATUS_LABELS = {
   oof: 'Out of office',
   busy: 'Busy',
   workingElsewhere: 'Working elsewhere',
   tentative: 'Tentative',
+  autoReply: 'Automatic reply',
 };
+
+/** Scheduled automatic replies as chart entries (status autoReply, the first line as subject). */
+export function autoReplyEntries(replies) {
+  return replies.filter((r) => r.start != null && r.end > r.start).map((r) => ({
+    personId: r.personId, start: r.start, end: r.end, status: 'autoReply',
+    subject: (r.message.split('\n').find(Boolean) || '').slice(0, 120) || null,
+    location: null, isPrivate: false,
+  }));
+}
 
 function splitKeywords(s) {
   return String(s || '')

@@ -45,11 +45,14 @@ A heat strip per team shows how many members are away each day. Set a minimum pe
 ★ Milestones and deliveries
 Set releases, deliveries or reviews right on the team rows: double-click to add, drag to another day or onto another team, click to rename and pick one of six colours. A line through the team's rows shows at once who is away around the date.
 
+★ Automatic replies included
+See whose out-of-office reply is on, read it with one hover, and spot absences nobody put in the calendar: a scheduled reply is drawn as a hatched bar.
+
 ★ Fast and focused
 One click shows or hides a team, double-click shows only that team. Only the teams you show are loaded, and each calendar only once.
 
 ★ Filters and saved views
-Real-time quick filter for people, teams and subjects; entry types (out of office, busy, working elsewhere, tentative); minimum length; subject keywords. Save combinations as views such as "Holidays" or "Dev team by week".
+Real-time quick filter for people, teams and subjects; entry types (out of office, busy, working elsewhere, tentative, automatic reply); minimum length; subject keywords. Save combinations as views such as "Holidays" or "Dev team by week".
 
 ★ Feels like Outlook
 Fluent 2 design, light and dark mode, calendar weeks taken from your own Outlook settings (first day of week, week numbering, work days). English and German.
@@ -85,11 +88,14 @@ Ein Farbstreifen pro Team zeigt, wie viele Mitglieder an jedem Tag fehlen. Legen
 ★ Meilensteine und Lieferungen
 Setzen Sie Releases, Lieferungen oder Reviews direkt in die Teamzeilen: Doppelklick zum Anlegen, Ziehen auf einen anderen Tag oder zu einem anderen Team, Klicken zum Umbenennen und für eine von sechs Farben. Eine Linie durch die Zeilen des Teams zeigt sofort, wer um diesen Termin herum fehlt.
 
+★ Automatische Antworten inklusive
+Sehen Sie, wessen Abwesenheitsnotiz aktiv ist, lesen Sie sie per Mausberührung und erkennen Sie Abwesenheiten, die niemand in den Kalender eingetragen hat: Eine geplante Antwort erscheint als schraffierter Balken.
+
 ★ Schnell und fokussiert
 Ein Klick blendet ein Team ein oder aus, ein Doppelklick zeigt nur dieses Team. Es werden nur die angezeigten Teams geladen, jeder Kalender nur einmal.
 
 ★ Filter und gespeicherte Ansichten
-Schnellfilter in Echtzeit für Personen, Teams und Betreff; Eintragsarten (abwesend, gebucht, an anderem Ort tätig, mit Vorbehalt); Mindestdauer; Betreff-Stichwörter. Speichern Sie Kombinationen als Ansichten wie „Urlaub“ oder „Entwicklung nach Wochen“.
+Schnellfilter in Echtzeit für Personen, Teams und Betreff; Eintragsarten (abwesend, gebucht, an anderem Ort tätig, mit Vorbehalt, automatische Antwort); Mindestdauer; Betreff-Stichwörter. Speichern Sie Kombinationen als Ansichten wie „Urlaub“ oder „Entwicklung nach Wochen“.
 
 ★ Wie Outlook
 Fluent-2-Design, heller und dunkler Modus, Kalenderwochen aus Ihren eigenen Outlook-Einstellungen (Wochenbeginn, Wochennummerierung, Arbeitstage). Deutsch und Englisch.
@@ -127,7 +133,7 @@ After the extension is installed or updated, attaches the current version of its
 
 **Permission justification – host permissions (outlook.office.com, outlook.office365.com, outlook.cloud.microsoft):**
 ```
-The extension works only inside Outlook on the web: it adds the "Team view" button and overlay to the Outlook calendar, and requests free/busy and out-of-office information, calendar groups and directory search results from Outlook on the web from within the user's own signed-in Outlook tab. No other sites are accessed.
+The extension works only inside Outlook on the web: it adds the "Team view" button and overlay to the Outlook calendar, and requests free/busy and out-of-office information, automatic replies (MailTips), calendar groups and directory search results from Outlook on the web from within the user's own signed-in Outlook tab. No other sites are accessed.
 ```
 
 **Are you using remote code?** No, I am not using remote code.
@@ -138,7 +144,7 @@ All code is included in the package (the Fluent UI library is bundled locally). 
 **Data usage – what user data do you collect?**
 Recommended (conservative, matches what the extension handles):
 - ☑ **Personally identifiable information** – names and email addresses of the team members the user adds (stored locally only).
-- ☑ **Personal communications** – calendar availability (free/busy, out-of-office, subjects where shared) shown from Outlook (in memory only).
+- ☑ **Personal communications** – calendar availability (free/busy, out-of-office, subjects where shared) and colleagues' automatic replies (out-of-office messages) shown from Outlook (in memory only).
 - all others unticked.
 
 **Certify all three:**

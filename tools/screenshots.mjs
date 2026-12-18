@@ -60,6 +60,18 @@ try {
   await shot('tooltip', { x: 0, y: y0, width: Math.min(1440, Math.max(box.x + box.width, tb.x + tb.w) + 60), height: Math.max(box.y + box.height, tb.y + tb.h) - y0 + 50 });
   await page.mouse.move(5, 5);
 
+  // automatic reply: the icon of a person whose reply period is drawn hatched
+  const arIcon = await page.evaluateHandle(() => [...document.querySelectorAll('.tv-row.person')].find((r) => r.querySelector('.tv-bar.autoReply') && r.querySelector('.tv-ar'))?.querySelector('.tv-ar') || document.querySelector('.tv-ar'));
+  const ab = await arIcon.boundingBox();
+  await page.mouse.move(ab.x + ab.width / 2 - 2, ab.y + ab.height / 2);
+  await page.mouse.move(ab.x + ab.width / 2, ab.y + ab.height / 2);
+  await page.waitForSelector('#tooltip:not([hidden])');
+  await sleep(200);
+  const at = await page.$eval('#tooltip', (t) => { const r = t.getBoundingClientRect(); return { y: r.y, h: r.height }; });
+  const ay0 = Math.max(0, Math.min(ab.y, at.y) - 140);
+  await shot('auto-reply', { x: 0, y: ay0, width: 1100, height: Math.max(ab.y + ab.height, at.y + at.h) - ay0 + 40 });
+  await page.mouse.move(5, 5);
+
   // team bar: hide one team
   await page.click('#teams .team-chip:nth-child(2)'); await idle();
   await shot('team-bar', { x: 0, y: 0, width: 1440, height: 560 });
@@ -75,6 +87,7 @@ try {
   await page.click('#range'); await page.waitForSelector('#range fluent-option', { visible: true });
   await page.evaluate(() => [...document.querySelectorAll('#range fluent-option')].find((o) => o.value === '26').click());
   await idle();
+  await page.evaluate(() => document.activeElement?.blur()); // no focus ring on the range picker
   await shot('weeks-6-months');
 
   // dark

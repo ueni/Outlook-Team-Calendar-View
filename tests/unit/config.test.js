@@ -37,7 +37,7 @@ test('clearedConfig removes teams and people, keeps source, calendar and appeara
   const c = normalizeConfig(clearedConfig(cur));
   assert.deepEqual([c.persons.length, c.groups.length, c.profiles.length], [0, 0, 1]);
   assert.equal(c.activeProfileId, c.profiles[0].id);
-  assert.deepEqual(c.profiles[0].statuses, ['oof']);
+  assert.deepEqual(c.profiles[0].statuses, ['oof', 'autoReply']);
   assert.equal(c.profiles[0].minHours, 10);
   assert.equal(c.source.type, 'owa');
   assert.equal(c.calendar.weekStartDay, 0);

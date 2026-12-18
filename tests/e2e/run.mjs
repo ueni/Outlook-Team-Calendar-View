@@ -64,6 +64,29 @@ try {
     await page.mouse.move(5, 5);
   });
 
+  await step('automatic replies: icon with text, hatched period, chip', async () => {
+    await page.waitForSelector('.tv-ar');
+    assert.ok(await page.$('.tv-bar.autoReply'), 'a dated reply without calendar entry is drawn hatched');
+    assert.match(await page.$eval('.chip[data-status="autoReply"]', (c) => `${c.textContent}|${c.getAttribute('aria-pressed')}`), /Automatic reply\s*\d+\|true/);
+    // hover each icon: one reply has no dates, the others show a period
+    const subs = [];
+    for (const el of await page.$$('.tv-ar')) {
+      await el.hover();
+      await page.waitForSelector('#tooltip:not([hidden]) .tip-ar-text');
+      subs.push(await page.$eval('#tooltip .sub', (x) => x.textContent));
+    }
+    assert.ok(subs.every((x) => /Automatic reply on/.test(x)));
+    assert.ok(subs.some((x) => /no end date/.test(x)) && subs.some((x) => /–/.test(x)), subs.join(' / '));
+    await page.screenshot({ path: `${OUT}/teamview-autoreply.png` });
+    await page.mouse.move(5, 5);
+    // hidden when the view does not include automatic replies: bars go, the icons stay (they are not entries)
+    await page.click('.chip[data-status="autoReply"]');
+    await page.waitForFunction(() => !document.querySelector('.tv-bar.autoReply'));
+    assert.ok(await page.$('.tv-ar'));
+    await page.click('.chip[data-status="autoReply"]');
+    await page.waitForSelector('.tv-bar.autoReply');
+  });
+
   await step('milestones: double-click adds, edit, drag to other day and team, keyboard, Esc, delete', async () => {
     const cfg = () => page.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
     const msOf = async () => (await cfg()).groups.map((g) => g.milestones.map((m) => `${m.date}|${m.title}`));
@@ -331,7 +354,7 @@ try {
     const c = await cfg();
     assert.deepEqual([c.persons.length, c.groups.length, c.profiles.length], [0, 0, 1]);
     assert.equal(c.profiles[0].minHours, 10);
-    assert.deepEqual(c.profiles[0].statuses, ['oof']);
+    assert.deepEqual(c.profiles[0].statuses, ['oof', 'autoReply']);
     assert.deepEqual(c.calendar, before.calendar, 'calendar weeks kept');
     assert.deepEqual(c.ui, before.ui, 'appearance kept');
     await page.screenshot({ path: `${OUT}/settings-backup-cleared.png` });
@@ -348,6 +371,7 @@ try {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
     await page.waitForSelector('.tv-bar');
+    await page.waitForSelector('.tv-ar'); // automatic replies again for the new demo people (same mailboxes)
   });
 
   await step('language: switch to Deutsch and back', async () => {
@@ -392,6 +416,8 @@ try {
     let availabilityCalls = 0;
     const requestedMailboxes = [];
     let sawAuth = false;
+    let sendingAs = null;
+    const mailTipRecipients = [];
     owa.on('request', (req) => {
       const u = req.url();
       if (u.includes('/owa/service.svc')) {
@@ -411,7 +437,20 @@ try {
           return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ Body: { Responses } }) });
         }
         if (h.action === 'GetOwaUserConfiguration') {
-          return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ UserOptions: { WeekStartDay: 0, FirstWeekOfYear: 0, WorkingHours: { WorkDays: 62 } } }) });
+          return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ SessionSettings: { UserEmailAddress: 'me@example.com' }, UserOptions: { WeekStartDay: 0, FirstWeekOfYear: 0, WorkingHours: { WorkDays: 62 } } }) });
+        }
+        if (h.action === 'GetMailTips') {
+          // EWS MailTips XML in MessageText, as Outlook on the web answers; the first recipient has an automatic reply
+          const body = JSON.parse(req.postData()).Body;
+          sendingAs = body.SendingAs.EmailAddress;
+          mailTipRecipients.push(...body.Recipients.map((r) => r.EmailAddress.trim().toLowerCase()));
+          const t = 'xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types"';
+          const d = new Date(); const day = (n) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n)).toISOString().slice(0, 19) + 'Z';
+          const ResponseMessages = body.Recipients.map((r, i) => ({ ResponseCode: 'NoError', ResponseClass: 'Success',
+            MessageText: `<m:MailTips xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages"><t:RecipientAddress ${t}><t:EmailAddress>${r.EmailAddress}</t:EmailAddress></t:RecipientAddress>${
+              i === 0 && !mailTipRecipients.slice(0, -body.Recipients.length).length
+                ? `<t:OutOfOffice ${t}><t:ReplyBody><t:Message>&lt;p&gt;Auf Dienstreise bis Freitag.&lt;/p&gt;</t:Message></t:ReplyBody><t:Duration><t:StartTime>${day(-1)}</t:StartTime><t:EndTime>${day(6)}</t:EndTime></t:Duration></t:OutOfOffice>` : ''}</m:MailTips>` }));
+          return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ Body: { ResponseMessages } }) });
         }
         if (h.action === 'GetCalendarFolders') {
           return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ CalendarGroups: [
@@ -470,6 +509,13 @@ try {
     assert.equal(new Set(requestedMailboxes).size, requestedMailboxes.length, `a calendar was requested twice for the same time window`);
     const mailboxes = new Set(requestedMailboxes.map((k) => k.split('|')[0]));
     assert.equal(mailboxes.size, new Set(cfgNow.persons.map((p) => p.email.trim().toLowerCase())).size);
+    // automatic replies: asked once per mailbox, as the signed-in user, and shown
+    assert.equal(sendingAs, 'me@example.com');
+    assert.deepEqual([...mailTipRecipients].sort(), [...mailboxes].sort(), 'each mailbox asked once for its automatic reply');
+    await frame.waitForSelector('.tv-ar');
+    // one person has a reply (shown in each of the teams they are in)
+    const arNames = await frame.$$eval('.tv-ar', (x) => x.map((el) => el.closest('.tv-name').querySelector('.n').textContent));
+    assert.equal(new Set(arNames).size, 1, arNames.join(', '));
     // table view: no entry twice
     await frame.click('[data-view="table"]');
     await frame.waitForSelector('table tbody tr');
