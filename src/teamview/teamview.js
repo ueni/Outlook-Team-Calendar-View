@@ -1,6 +1,6 @@
 import '../vendor/fluent.js';
 import { applyTheme } from '../lib/theme.js';
-import { icon, hasIcon } from '../lib/icons.js';
+import { icons } from '../lib/icons.js';
 import { h, fill } from '../lib/dom.js';
 import { initSettings } from './settings.js';
 import { SPONSOR_URL } from '../lib/links.js';
@@ -41,7 +41,7 @@ const state = {
 
 if (new URLSearchParams(location.search).get('embedded')) document.body.classList.add('embedded');
 const injectIcons = (root = document) => root.querySelectorAll('[data-icon]').forEach((el) => {
-  if (!el.firstChild && hasIcon(el.dataset.icon)) el.append(icon(el.dataset.icon));
+  if (!el.firstChild && icons[el.dataset.icon]) el.append(icons[el.dataset.icon]());
 });
 injectIcons();
 
@@ -211,8 +211,8 @@ function syncToolbar() {
   document.querySelectorAll('[data-view]').forEach((b) => press(b, b.dataset.view === state.view));
   const th = state.config.ui.theme;
   $('#theme').title = t('act.themeTitle', { v: t(`theme.${th}`) });
-  const themeIcon = th === 'light' ? 'sun' : th === 'dark' ? 'moon' : 'auto';
-  fill($('#theme'), h('span', { 'data-icon': themeIcon }, icon(themeIcon)));
+  fill($('#theme'), h('span', { 'data-icon': th === 'light' ? 'sun' : th === 'dark' ? 'moon' : 'auto' }));
+  injectIcons($('#theme'));
   $('#clear').hidden = !state.query;
   renderChips();
   renderLegend();
@@ -237,7 +237,7 @@ function renderTeamChips() {
   fill($('#teams'), all.length ? all.map((g) => h('button', {
     type: 'button', class: 'team-chip', 'data-team': g.id, 'aria-pressed': String(shown.has(g.id)),
     title: t(shown.has(g.id) ? 'teams.hide' : 'teams.show', { name: g.name }),
-  }, h('span', { class: 'tick' }, icon('check')), g.name, h('span', { class: 'n' }, g.memberIds.length)))
+  }, h('span', { class: 'tick' }, icons.check()), g.name, h('span', { class: 'n' }, g.memberIds.length)))
     : h('span', { class: 'team-hint' }, t('teams.none')));
   $('#teamsAll').hidden = shown.size === all.length;
 }
@@ -266,7 +266,7 @@ function renderLegend() {
     h('span', null, h('span', { class: 'today-mark' }), t('legend.today')),
     h('span', null, h('span', { class: 'month-mark' }), t('legend.month')),
     h('span', { title: t('ms.addHint') }, h('span', { class: 'ms-sym' }), ` ${t('legend.milestone')}`),
-    h('span', { title: t('legend.autoReplyTitle') }, h('span', { class: 'ar-sym' }, icon('autoReply')), ` ${t('legend.autoReply')}`),
+    h('span', { title: t('legend.autoReplyTitle') }, h('span', { class: 'ar-sym' }, icons.autoReply()), ` ${t('legend.autoReply')}`),
     p.minHours ? h('span', null, t('legend.minHours', { n: p.minHours })) : null,
     p.includeKeywords ? h('span', null, t('legend.subject', { v: p.includeKeywords })) : null);
 }
@@ -368,10 +368,10 @@ function exportCsv() {
 // ---- rendering ---------------------------------------------------------------
 const heatLevel = (absent, total) => (absent ? Math.max(1, Math.min(6, Math.ceil((absent / Math.max(1, total)) * 6))) : 0);
 
-/** Text with the quick-filter match marked (nodes). */
 function highlight(text) {
   const q = state.query.trim();
-  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (!q) return text;
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
   if (i < 0) return text;
   return [text.slice(0, i), h('mark', null, text.slice(i, i + q.length)), text.slice(i + q.length)];
 }
@@ -478,22 +478,23 @@ function renderChart(model) {
       const marks = milestoneMarks(r.group, model);
       body.append(h('div', { class: `tv-row group${collapsed ? ' collapsed' : ''}${marks.length ? ' has-ms' : ''}`, 'data-row': ri, 'data-group': r.group.id },
         h('div', { class: 'tv-name', role: 'button', tabindex: 0, 'aria-expanded': String(!collapsed) },
-          h('span', { class: 'caret' }, icon('chevronRight')), h('span', { class: 'n' }, highlight(r.group.name)), h('span', { class: 'count' }, r.members)),
+          h('span', { class: 'caret' }, icons.chevronRight()), h('span', { class: 'n' }, highlight(r.group.name)), h('span', { class: 'count' }, r.members)),
         div('tv-track', `width:${width}px`, cells, marks)));
       return;
     }
     if (collapsed) return;
-    const bars = r.runs.map((run) => {
+    const bars = [];
+    for (const run of r.runs) {
       const left = run.start * colW + 1;
       const w = (run.end - run.start) * colW - 2;
       const full = rowH - 6;
       const ht = run.full ? full : Math.max(5, Math.round(full * Math.min(1, Math.max(run.fraction, 0.25))));
       const n = run.end - run.start;
       const label = w >= 26 && run.full ? `${n}${t(isWeek ? 'bar.week' : 'bar.day')}` : '';
-      return div(`tv-bar ${run.status}`, `left:${left}px;width:${w}px;height:${ht}px`, label);
-    });
+      bars.push(div(`tv-bar ${run.status}`, `left:${left}px;width:${w}px;height:${ht}px`, label));
+    }
     const ar = autoReplyOf(r.person.id)
-      ? h('span', { class: 'tv-ar', 'data-person': r.person.id, role: 'img', 'aria-label': t('ar.on') }, icon('autoReply')) : null;
+      ? h('span', { class: 'tv-ar', 'data-person': r.person.id, role: 'img', 'aria-label': t('ar.on') }, icons.autoReply()) : null;
     body.append(h('div', { class: `tv-row person${zebra++ % 2 ? ' alt' : ''}`, 'data-row': ri },
       h('div', { class: 'tv-name' }, h('span', { class: 'n', title: r.person.email }, highlight(r.person.name)), ar),
       div('tv-track', `width:${width}px`, msLines.map((l) => l.cloneNode(true)), bars)));
@@ -579,7 +580,7 @@ function autoReplyTip(personId) {
   const text = msg.length > 600 ? `${msg.slice(0, 600)}…` : msg;
   return [
     h('h4', null, person.name),
-    h('div', { class: 'sub' }, h('span', { class: 'tip-ar' }, icon('autoReply')), ` ${t('ar.on')} · ${when}`),
+    h('div', { class: 'sub' }, h('span', { class: 'tip-ar' }, icons.autoReply()), ` ${t('ar.on')} · ${when}`),
     text ? h('div', { class: 'tip-ar-text' }, text) : null,
   ];
 }
@@ -643,9 +644,9 @@ function wireChart() {
     const ms = group?.milestones?.find((m) => m.id === msEl.dataset.ms);
     showTipAt(e, ms ? milestoneTip(group, ms) : tooltipFor(rowEl, e.clientX - track.getBoundingClientRect().left));
   });
-  function showTipAt(e, content) {
-    if (!content) { tip.hidden = true; return; }
-    fill(tip, content);
+  function showTipAt(e, html) {
+    if (!html) { tip.hidden = true; return; }
+    fill(tip, html); // nodes
     tip.hidden = false;
     const pad = 14;
     const r = tip.getBoundingClientRect();

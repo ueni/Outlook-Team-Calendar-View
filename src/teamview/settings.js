@@ -1,7 +1,7 @@
 // Settings drawer inside the team view (no separate page / tab).
 // Sections: Teams (members, directory search, import from Outlook), Views, General, Backup.
 import { applyTheme } from '../lib/theme.js';
-import { icon } from '../lib/icons.js';
+import { icons } from '../lib/icons.js';
 import { h, fill } from '../lib/dom.js';
 import { SPONSOR_URL } from '../lib/links.js';
 import { calendarKey, clearedConfig, defaultProfile, demoConfig, normalizeCalendar, normalizeConfig, parsePersons, uid } from '../lib/config.js';
@@ -22,7 +22,7 @@ function initials(name) {
   const parts = String(name).replace(/[^\p{L}\s-]/gu, ' ').split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?';
 }
-const ic = (name, slot) => h('span', { class: 'ic', slot }, icon(name));
+const ic = (name, slot) => h('span', { class: 'ic', slot }, icons[name]());
 const btn = (attrs, ...children) => h('fluent-button', attrs, ...children);
 const avatar = (name, cls = 's-avatar') => h('span', { class: cls, 'aria-hidden': 'true' }, initials(name));
 const personText = (name, mail) => h('span', { class: 's-member-text' }, h('span', { class: 's-member-name' }, name), h('span', { class: 's-member-mail' }, mail));
@@ -145,7 +145,7 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
     if (ui.teamMode === 'import') detail = importView();
     else if (!t) {
       detail = h('div', { class: 's-empty' },
-        h('div', { class: 's-empty-icon' }, icon('people')),
+        h('div', { class: 's-empty-icon' }, icons.people()),
         h('h3', null, tr('s.t.firstTitle')),
         h('p', { class: 's-muted' }, tr('s.t.firstText')),
         h('div', { class: 's-row' }, btn({ appearance: 'primary', 'data-act': 'import' }, tr('s.t.import')), btn({ 'data-act': 'new' }, tr('s.t.newEmpty'))));
@@ -177,7 +177,7 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
       card(null,
         h('h4', null, tr('s.t.add')),
         h('div', { class: 's-suggest', id: 'tSuggestWrap' },
-          h('span', { class: 'ic s-input-ic' }, icon('search')),
+          h('span', { class: 'ic s-input-ic' }, icons.search()),
           h('input', { id: 'tSearch', type: 'search', autocomplete: 'off', placeholder: tr(owa ? 's.t.searchDir' : 's.t.searchManual'), 'aria-label': tr('s.t.addPerson') }),
           h('div', { class: 's-suggest-list', id: 'tSuggest', role: 'listbox', hidden: true })),
         h('div', { class: 's-row s-gap-top' },
@@ -611,9 +611,9 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
     if (!el) return;
     try {
       const r = await send({ type: 'owaStatus' });
-      if (!r.tab) { el.className = 's-status err'; fill(el, icon('warning'), ` ${r.error || t('s.g.noTab')}`); return; }
-      if (!r.hasAuth) { el.className = 's-status err'; fill(el, icon('warning'), ` ${t('s.g.notReady')}`); return; }
-      el.className = 's-status ok'; fill(el, icon('check'), ` ${t('s.g.connected')}`);
+      if (!r.tab) { el.className = 's-status err'; fill(el, icons.warning(), ` ${r.error || t('s.g.noTab')}`); return; }
+      if (!r.hasAuth) { el.className = 's-status err'; fill(el, icons.warning(), ` ${t('s.g.notReady')}`); return; }
+      el.className = 's-status ok'; fill(el, icons.check(), ` ${t('s.g.connected')}`);
     } catch (e) { el.className = 's-status err'; el.textContent = e.message; }
   }
 
