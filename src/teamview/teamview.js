@@ -1,6 +1,7 @@
 import '../vendor/fluent.js';
 import { applyTheme } from '../lib/theme.js';
-import { icons } from '../lib/icons.js';
+import { icon, hasIcon } from '../lib/icons.js';
+import { h, fill } from '../lib/dom.js';
 import { initSettings } from './settings.js';
 import { SPONSOR_URL } from '../lib/links.js';
 import { hasOutlookAccess, requestOutlookAccess } from '../lib/access.js';
@@ -17,7 +18,6 @@ import {
 } from '../lib/dates.js';
 
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const statusLabel = (s) => t(`status.${s}`);
 const W = () => t('week.abbr');
 
@@ -41,7 +41,7 @@ const state = {
 
 if (new URLSearchParams(location.search).get('embedded')) document.body.classList.add('embedded');
 const injectIcons = (root = document) => root.querySelectorAll('[data-icon]').forEach((el) => {
-  if (!el.firstChild) el.innerHTML = icons[el.dataset.icon] || '';
+  if (!el.firstChild && hasIcon(el.dataset.icon)) el.append(icon(el.dataset.icon));
 });
 injectIcons();
 
@@ -118,7 +118,7 @@ async function loadData(force = false) {
   const missing = persons.filter((p) => !cache.loaded.has(calendarKey(p.email)));
   if (missing.length) {
     missing.forEach((p) => cache.loaded.add(calendarKey(p.email)));
-    setStatus(`<fluent-spinner size="tiny"></fluent-spinner> ${t('line.loading', { n: missing.length })}`);
+    setStatus(h('fluent-spinner', { size: 'tiny' }), ` ${t('line.loading', { n: missing.length })}`);
     const job = fetchInto(cache, missing, start, end);
     cache.pending.add(job);
     job.finally(() => cache.pending.delete(job));
@@ -165,14 +165,15 @@ async function syncOutlookCalendar() {
   } catch { return false; }
 }
 
-function setStatus(html) { $('#status').innerHTML = html; }
+function setStatus(...nodes) { fill($('#status'), ...nodes); }
+const errText = (text, title) => h('span', { class: 'err', title }, `⚠ ${text}`);
 
 // ---- toolbar ---------------------------------------------------------------
 function fillDropdown(dd, items, selected) {
   const sig = JSON.stringify(items);
   const lb = dd.querySelector('fluent-listbox');
   if (dd.dataset.sig !== sig) {
-    lb.innerHTML = items.map((i) => `<fluent-option value="${esc(i.value)}">${esc(i.label)}</fluent-option>`).join('');
+    fill(lb, items.map((i) => h('fluent-option', { value: i.value }, i.label)));
     dd.dataset.sig = sig;
   }
   const sel = new Set(selected.map(String));
@@ -210,8 +211,8 @@ function syncToolbar() {
   document.querySelectorAll('[data-view]').forEach((b) => press(b, b.dataset.view === state.view));
   const th = state.config.ui.theme;
   $('#theme').title = t('act.themeTitle', { v: t(`theme.${th}`) });
-  $('#theme').innerHTML = `<span data-icon="${th === 'light' ? 'sun' : th === 'dark' ? 'moon' : 'auto'}"></span>`;
-  injectIcons($('#theme'));
+  const themeIcon = th === 'light' ? 'sun' : th === 'dark' ? 'moon' : 'auto';
+  fill($('#theme'), h('span', { 'data-icon': themeIcon }, icon(themeIcon)));
   $('#clear').hidden = !state.query;
   renderChips();
   renderLegend();
@@ -233,9 +234,11 @@ function statusCounts() {
 function renderTeamChips() {
   const shown = new Set(visibleGroups().map((g) => g.id));
   const all = state.config.groups;
-  $('#teams').innerHTML = all.map((g) => `<button type="button" class="team-chip" data-team="${esc(g.id)}" aria-pressed="${shown.has(g.id)}"
-      title="${esc(t(shown.has(g.id) ? 'teams.hide' : 'teams.show', { name: g.name }))}"><span class="tick">${icons.check}</span>${esc(g.name)}<span class="n">${g.memberIds.length}</span></button>`).join('')
-    || `<span class="team-hint">${esc(t('teams.none'))}</span>`;
+  fill($('#teams'), all.length ? all.map((g) => h('button', {
+    type: 'button', class: 'team-chip', 'data-team': g.id, 'aria-pressed': String(shown.has(g.id)),
+    title: t(shown.has(g.id) ? 'teams.hide' : 'teams.show', { name: g.name }),
+  }, h('span', { class: 'tick' }, icon('check')), g.name, h('span', { class: 'n' }, g.memberIds.length)))
+    : h('span', { class: 'team-hint' }, t('teams.none')));
   $('#teamsAll').hidden = shown.size === all.length;
 }
 
@@ -251,21 +254,21 @@ async function setTeams(ids) {
 function renderChips() {
   const p = profile();
   const counts = statusCounts();
-  $('#chips').innerHTML = STATUSES.map((s) => `<button type="button" class="chip" data-status="${s}" aria-pressed="${p.statuses.includes(s)}">
-      <span class="dot" style="background:var(--s-${s})"></span>${esc(statusLabel(s))}<span class="n">${counts[s]}</span></button>`).join('');
+  fill($('#chips'), STATUSES.map((s) => h('button', { type: 'button', class: 'chip', 'data-status': s, 'aria-pressed': String(p.statuses.includes(s)) },
+    h('span', { class: 'dot', style: `background:var(--s-${s})` }), statusLabel(s), h('span', { class: 'n' }, counts[s]))));
 }
 
 function renderLegend() {
   const p = profile();
-  $('#legend').innerHTML = `<span class="heat" title="${esc(t('legend.absentTitle'))}">${esc(t('legend.absent'))}
-      ${[1, 2, 3, 4, 5, 6].map((i) => `<i style="background:var(--seq-${i})"></i>`).join('')}</span>
-    <span title="${esc(t('legend.belowTitle'))}"><span class="warn">▲</span> ${esc(t('legend.below'))}</span>
-    <span><span class="today-mark"></span>${esc(t('legend.today'))}</span>
-    <span><span class="month-mark"></span>${esc(t('legend.month'))}</span>
-    <span title="${esc(t('ms.addHint'))}"><span class="ms-sym"></span> ${esc(t('legend.milestone'))}</span>
-    <span title="${esc(t('legend.autoReplyTitle'))}"><span class="ar-sym">${icons.autoReply}</span> ${esc(t('legend.autoReply'))}</span>
-    ${p.minHours ? `<span>${esc(t('legend.minHours', { n: p.minHours }))}</span>` : ''}
-    ${p.includeKeywords ? `<span>${esc(t('legend.subject', { v: p.includeKeywords }))}</span>` : ''}`;
+  fill($('#legend'),
+    h('span', { class: 'heat', title: t('legend.absentTitle') }, `${t('legend.absent')} `, [1, 2, 3, 4, 5, 6].map((i) => h('i', { style: `background:var(--seq-${i})` }))),
+    h('span', { title: t('legend.belowTitle') }, h('span', { class: 'warn' }, '▲'), ` ${t('legend.below')}`),
+    h('span', null, h('span', { class: 'today-mark' }), t('legend.today')),
+    h('span', null, h('span', { class: 'month-mark' }), t('legend.month')),
+    h('span', { title: t('ms.addHint') }, h('span', { class: 'ms-sym' }), ` ${t('legend.milestone')}`),
+    h('span', { title: t('legend.autoReplyTitle') }, h('span', { class: 'ar-sym' }, icon('autoReply')), ` ${t('legend.autoReply')}`),
+    p.minHours ? h('span', null, t('legend.minHours', { n: p.minHours })) : null,
+    p.includeKeywords ? h('span', null, t('legend.subject', { v: p.includeKeywords })) : null);
 }
 
 function wireToolbar() {
@@ -365,12 +368,12 @@ function exportCsv() {
 // ---- rendering ---------------------------------------------------------------
 const heatLevel = (absent, total) => (absent ? Math.max(1, Math.min(6, Math.ceil((absent / Math.max(1, total)) * 6))) : 0);
 
+/** Text with the quick-filter match marked (nodes). */
 function highlight(text) {
   const q = state.query.trim();
-  if (!q) return esc(text);
-  const i = text.toLowerCase().indexOf(q.toLowerCase());
-  if (i < 0) return esc(text);
-  return `${esc(text.slice(0, i))}<mark>${esc(text.slice(i, i + q.length))}</mark>${esc(text.slice(i + q.length))}`;
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (i < 0) return text;
+  return [text.slice(0, i), h('mark', null, text.slice(i, i + q.length)), text.slice(i + q.length)];
 }
 
 /** Contiguous column spans for a key function. */
@@ -395,47 +398,50 @@ function renderChart(model) {
   chart.style.setProperty('--head-h', `${headH}px`);
 
   if (!state.config.persons.length || !state.config.groups.length) {
-    chart.innerHTML = `<div class="tv-empty">${esc(t('chart.empty'))}<br>
-      <fluent-button appearance="primary" id="goSettings">${esc(t('chart.openSettings'))}</fluent-button></div>`;
-    $('#goSettings').onclick = () => settings.open('teams');
+    const go = h('fluent-button', { appearance: 'primary', id: 'goSettings' }, t('chart.openSettings'));
+    go.onclick = () => settings.open('teams');
+    fill(chart, h('div', { class: 'tv-empty' }, t('chart.empty'), h('br'), go));
     return;
   }
   if (!rows.length) {
-    chart.innerHTML = `<div class="tv-empty">${esc(t('chart.noMatch'))}</div>`;
+    fill(chart, h('div', { class: 'tv-empty' }, t('chart.noMatch')));
     return;
   }
 
   const todayKey = dayKey(new Date());
   const weekSpans = spans(columns, (c) => c.weekIndex);
   const monthSpans = spans(columns, (c) => `${c.year}-${c.month}`);
+  const div = (cls, style, ...children) => h('div', { class: cls, style }, ...children);
 
   // ---- background grid (one layer for the whole body) ----
-  let grid = '';
-  for (const w of weekSpans) if (w.key % 2 === 1) grid += `<div class="g-band" style="left:${w.start * colW}px;width:${(w.end - w.start) * colW}px"></div>`;
+  const grid = [];
+  for (const w of weekSpans) if (w.key % 2 === 1) grid.push(div('g-band', `left:${w.start * colW}px;width:${(w.end - w.start) * colW}px`));
   columns.forEach((c, i) => {
-    if (c.isWeekend) grid += `<div class="g-nonwork" style="left:${i * colW}px;width:${colW}px"></div>`;
-    if (i > 0 && (isWeek || c.weekStart) && !c.monthStart) grid += `<div class="g-week" style="left:${i * colW}px"></div>`;
-    if (c.monthStart) grid += `<div class="g-month" style="left:${i * colW}px"></div>`;
+    if (c.isWeekend) grid.push(div('g-nonwork', `left:${i * colW}px;width:${colW}px`));
+    if (i > 0 && (isWeek || c.weekStart) && !c.monthStart) grid.push(div('g-week', `left:${i * colW}px`));
+    if (c.monthStart) grid.push(div('g-month', `left:${i * colW}px`));
   });
   const todayIdx = columns.findIndex((c) => c.days.includes(todayKey));
   if (todayIdx >= 0) {
     const c = columns[todayIdx];
     const off = isWeek ? (c.days.indexOf(todayKey) + 0.5) / c.days.length : 0.5;
-    grid += `<div class="g-today" style="left:${Math.round((todayIdx + off) * colW)}px"></div>`;
+    grid.push(div('g-today', `left:${Math.round((todayIdx + off) * colW)}px`));
   }
 
   // ---- header ----
-  let head = '';
+  const head = [];
   for (const m of monthSpans) {
     const w = (m.end - m.start) * colW;
     const d = new Date(m.col.year, m.col.month, 1); // the month the span is grouped by
     const label = d.toLocaleDateString(locale(), { month: w > 80 ? 'long' : 'short', ...(w > 120 || m.start === 0 ? { year: 'numeric' } : {}) });
-    head += `<div class="h-cell h-month" style="left:${m.start * colW}px;width:${w}px">${w >= 28 ? esc(label) : ''}</div>`;
+    head.push(div('h-cell h-month', `left:${m.start * colW}px;width:${w}px`, w >= 28 ? label : ''));
   }
   for (const w of weekSpans) {
     const wpx = (w.end - w.start) * colW;
     const label = wpx >= 44 ? `${W()} ${w.col.week}` : (wpx >= 22 ? String(w.col.week) : '');
-    head += `<div class="h-cell h-week${w.key % 2 ? ' band' : ''}" style="left:${w.start * colW}px;width:${wpx}px" title="${W()} ${w.col.week}">${label}</div>`;
+    const cell = div(`h-cell h-week${w.key % 2 ? ' band' : ''}`, `left:${w.start * colW}px;width:${wpx}px`, label);
+    cell.title = `${W()} ${w.col.week}`;
+    head.push(cell);
   }
   if (!isWeek) {
     columns.forEach((c, i) => {
@@ -443,53 +449,56 @@ function renderChart(model) {
       const wd = c.start.toLocaleDateString(locale(), { weekday: 'narrow' });
       const showNum = colW >= 18 || isToday || c.weekStart || i === 0;
       const cls = `h-cell h-day${c.weekIndex % 2 ? ' band' : ''}${c.isWeekend ? ' nonwork' : ''}${isToday ? ' today' : ''}`;
-      head += `<div class="${cls}" style="left:${i * colW}px;width:${colW}px"><span>${showNum ? c.label : ''}</span>${colW >= 18 ? `<small>${esc(wd)}</small>` : ''}</div>`;
+      head.push(div(cls, `left:${i * colW}px;width:${colW}px`, h('span', null, showNum ? c.label : ''), colW >= 18 ? h('small', null, wd) : null));
     });
   }
   const personCount = rows.filter((r) => r.type === 'person').length;
-  let html = `<div class="tv-canvas" style="width:${nameW + width}px">
-    <div class="tv-head"><div class="tv-name">${esc(t('chart.people', { n: personCount }))}</div><div class="tv-track" style="width:${width}px">${head}</div></div>
-    <div class="tv-body"><div class="tv-grid" style="width:${width}px">${grid}</div>`;
+  const body = h('div', { class: 'tv-body' }, div('tv-grid', `width:${width}px`, grid));
+  const canvas = div('tv-canvas', `width:${nameW + width}px`,
+    h('div', { class: 'tv-head' }, h('div', { class: 'tv-name' }, t('chart.people', { n: personCount })), div('tv-track', `width:${width}px`, head)),
+    body);
 
   const showNumbers = colW >= 18;
   let collapsed = false;
   let zebra = 0;
-  let msLines = '';
+  let msLines = [];
   rows.forEach((r, ri) => {
     if (r.type === 'group') {
       collapsed = state.collapsed.has(r.group.id);
       zebra = 0;
-      let cells = '';
+      const cells = [];
       r.agg.forEach((a, i) => {
         const lvl = heatLevel(a.absent, a.total);
         if (!lvl && !a.below) return;
-        const txt = showNumbers ? (a.below ? '<span class="warn">▲</span>' : (Number.isInteger(a.absent) ? a.absent : a.absent.toFixed(1))) : '';
-        cells += `<div class="tv-heatcell${a.below ? ' below' : ''}" style="left:${i * colW + 1}px;width:${colW - 2}px;background:${lvl ? `var(--seq-${lvl})` : 'transparent'};color:${lvl ? `var(--seq-ink-${lvl})` : 'inherit'}">${txt}</div>`;
+        const txt = showNumbers ? (a.below ? h('span', { class: 'warn' }, '▲') : (Number.isInteger(a.absent) ? a.absent : a.absent.toFixed(1))) : null;
+        cells.push(div(`tv-heatcell${a.below ? ' below' : ''}`,
+          `left:${i * colW + 1}px;width:${colW - 2}px;background:${lvl ? `var(--seq-${lvl})` : 'transparent'};color:${lvl ? `var(--seq-ink-${lvl})` : 'inherit'}`, txt));
       });
       msLines = milestoneLines(r.group, model);
       const marks = milestoneMarks(r.group, model);
-      html += `<div class="tv-row group${collapsed ? ' collapsed' : ''}${marks ? ' has-ms' : ''}" data-row="${ri}" data-group="${esc(r.group.id)}">
-        <div class="tv-name" role="button" tabindex="0" aria-expanded="${!collapsed}"><span class="caret">${icons.chevronRight}</span><span class="n">${highlight(r.group.name)}</span><span class="count">${r.members}</span></div>
-        <div class="tv-track" style="width:${width}px">${cells}${marks}</div></div>`;
+      body.append(h('div', { class: `tv-row group${collapsed ? ' collapsed' : ''}${marks.length ? ' has-ms' : ''}`, 'data-row': ri, 'data-group': r.group.id },
+        h('div', { class: 'tv-name', role: 'button', tabindex: 0, 'aria-expanded': String(!collapsed) },
+          h('span', { class: 'caret' }, icon('chevronRight')), h('span', { class: 'n' }, highlight(r.group.name)), h('span', { class: 'count' }, r.members)),
+        div('tv-track', `width:${width}px`, cells, marks)));
       return;
     }
     if (collapsed) return;
-    let bars = '';
-    for (const run of r.runs) {
+    const bars = r.runs.map((run) => {
       const left = run.start * colW + 1;
       const w = (run.end - run.start) * colW - 2;
       const full = rowH - 6;
-      const h = run.full ? full : Math.max(5, Math.round(full * Math.min(1, Math.max(run.fraction, 0.25))));
+      const ht = run.full ? full : Math.max(5, Math.round(full * Math.min(1, Math.max(run.fraction, 0.25))));
       const n = run.end - run.start;
       const label = w >= 26 && run.full ? `${n}${t(isWeek ? 'bar.week' : 'bar.day')}` : '';
-      bars += `<div class="tv-bar ${run.status}" style="left:${left}px;width:${w}px;height:${h}px">${label}</div>`;
-    }
-    html += `<div class="tv-row person${zebra++ % 2 ? ' alt' : ''}" data-row="${ri}">
-      <div class="tv-name"><span class="n" title="${esc(r.person.email)}">${highlight(r.person.name)}</span>${autoReplyOf(r.person.id) ? `<span class="tv-ar" data-person="${esc(r.person.id)}" role="img" aria-label="${esc(t('ar.on'))}">${icons.autoReply}</span>` : ''}</div>
-      <div class="tv-track" style="width:${width}px">${msLines}${bars}</div></div>`;
+      return div(`tv-bar ${run.status}`, `left:${left}px;width:${w}px;height:${ht}px`, label);
+    });
+    const ar = autoReplyOf(r.person.id)
+      ? h('span', { class: 'tv-ar', 'data-person': r.person.id, role: 'img', 'aria-label': t('ar.on') }, icon('autoReply')) : null;
+    body.append(h('div', { class: `tv-row person${zebra++ % 2 ? ' alt' : ''}`, 'data-row': ri },
+      h('div', { class: 'tv-name' }, h('span', { class: 'n', title: r.person.email }, highlight(r.person.name)), ar),
+      div('tv-track', `width:${width}px`, msLines.map((l) => l.cloneNode(true)), bars)));
   });
-  html += '</div></div>';
-  chart.innerHTML = html;
+  fill(chart, canvas);
 }
 
 function renderTable() {
@@ -497,14 +506,16 @@ function renderTable() {
   const { entries, personIds } = filteredEntries();
   const rows = tableRows(state.config, profile(), entries, start, end).filter((r) => !personIds || personIds.has(r.personId));
   const fmt = (ms) => new Date(ms).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
-  $('#tableWrap').innerHTML = rows.length ? `<table class="tv-table">
-    <thead><tr>${['name', 'status', 'start', 'end', 'days', 'subject'].map((k) => `<th>${esc(t(`table.${k}`))}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r) => `<tr><td>${highlight(r.person.name)}</td>
-      <td><span class="sw" style="background:var(--s-${r.status})"></span>${esc(statusLabel(r.status))}</td>
-      <td>${fmt(r.start)}</td><td>${fmt(r.end)}</td>
-      <td>${((r.end - r.start) / 86400000).toFixed(1)}</td>
-      <td class="subj">${r.isPrivate ? `<i>${esc(t('table.private'))}</i>` : highlight(r.subject || '—')}</td></tr>`).join('')}</tbody></table>`
-    : `<div class="tv-empty">${esc(t('table.empty'))}</div>`;
+  const cell = (...c) => h('td', null, ...c);
+  fill($('#tableWrap'), rows.length ? h('table', { class: 'tv-table' },
+    h('thead', null, h('tr', null, ['name', 'status', 'start', 'end', 'days', 'subject'].map((k) => h('th', null, t(`table.${k}`))))),
+    h('tbody', null, rows.map((r) => h('tr', null,
+      cell(highlight(r.person.name)),
+      cell(h('span', { class: 'sw', style: `background:var(--s-${r.status})` }), statusLabel(r.status)),
+      cell(fmt(r.start)), cell(fmt(r.end)),
+      cell(((r.end - r.start) / 86400000).toFixed(1)),
+      h('td', { class: 'subj' }, r.isPrivate ? h('i', null, t('table.private')) : highlight(r.subject || '—'))))))
+    : h('div', { class: 'tv-empty' }, t('table.empty')));
 }
 
 function render() {
@@ -527,15 +538,15 @@ function render() {
   const last = addDays(end, -1);
   const fmtD = (d) => d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
   const parts = [];
-  if (state.cache.fatal) parts.push(`<span class="err">⚠ ${esc(state.cache.fatal)}</span>`);
+  if (state.cache.fatal) parts.push(errText(state.cache.fatal));
   else {
-    parts.push(`<span class="range">${fmtD(start)} – ${fmtD(last)}</span>`);
+    parts.push(h('span', { class: 'range' }, `${fmtD(start)} – ${fmtD(last)}`));
     parts.push(`${W()} ${weekNumber(start, cal())} – ${weekNumber(last, cal())}`);
-    parts.push(esc(t(state.config.source.type === 'owa' ? 'line.outlook' : 'line.demo')));
-    if (state.cache.at) parts.push(esc(t('line.updated', { t: fmtTime(state.cache.at) })));
+    parts.push(t(state.config.source.type === 'owa' ? 'line.outlook' : 'line.demo'));
+    if (state.cache.at) parts.push(t('line.updated', { t: fmtTime(state.cache.at) }));
   }
-  if (state.cache.errors?.length) parts.push(`<span class="err" title="${esc(state.cache.errors.join('\n'))}">⚠ ${esc(t('line.unreadable', { n: state.cache.errors.length }))}</span>`);
-  setStatus(parts.join('<span aria-hidden="true">·</span>'));
+  if (state.cache.errors?.length) parts.push(errText(t('line.unreadable', { n: state.cache.errors.length }), state.cache.errors.join('\n')));
+  setStatus(parts.flatMap((x, i) => (i ? [h('span', { 'aria-hidden': 'true' }, '·'), x] : [x])));
 }
 
 let refreshSeq = 0;
@@ -566,8 +577,11 @@ function autoReplyTip(personId) {
   const when = a.start != null ? t('ar.period', { from: d(a.start), to: d(a.end - 1) }) : t('ar.noDates');
   const msg = a.message.replace(/\n{2,}/g, '\n'); // compact: no blank lines in the tooltip
   const text = msg.length > 600 ? `${msg.slice(0, 600)}…` : msg;
-  return `<h4>${esc(person.name)}</h4><div class="sub"><span class="tip-ar">${icons.autoReply}</span> ${esc(t('ar.on'))} · ${esc(when)}</div>
-    ${text ? `<div class="tip-ar-text">${esc(text)}</div>` : ''}`;
+  return [
+    h('h4', null, person.name),
+    h('div', { class: 'sub' }, h('span', { class: 'tip-ar' }, icon('autoReply')), ` ${t('ar.on')} · ${when}`),
+    text ? h('div', { class: 'tip-ar-text' }, text) : null,
+  ];
 }
 
 function tooltipFor(rowEl, x) {
@@ -585,28 +599,34 @@ function tooltipFor(rowEl, x) {
     const a = r.agg[i];
     const avail = Math.round((a.total - a.absent) * 10) / 10;
     const min = Number(r.group.minAvailable) || 0;
-    return `<h4>${esc(r.group.name)}</h4><div class="sub">${esc(when)}</div>
-      <div>${esc(t('tip.absent', { a: a.absent, t: a.total }))}${m.isWeek ? esc(t('tip.avg')) : ''} · <b>${esc(t('tip.available', { n: avail }))}</b></div>
-      ${min ? `<div>${a.below ? `<span style="color:var(--critical)">▲ ${esc(t('tip.belowMin', { n: min }))}</span>` : esc(t('tip.meetsMin', { n: min }))}</div>` : ''}
-      ${milestonesIn(r.group, col).map((ms) => `<div class="tip-ms"><span class="ms-sym"></span> <b>${esc(ms.title || t('ms.default'))}</b> · ${esc(fmtDay(ms.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</div>`).join('')}
-      <div class="sub hint">${esc(t('ms.addHint'))}</div>`;
+    return [
+      h('h4', null, r.group.name), h('div', { class: 'sub' }, when),
+      h('div', null, `${t('tip.absent', { a: a.absent, t: a.total })}${m.isWeek ? t('tip.avg') : ''} · `, h('b', null, t('tip.available', { n: avail }))),
+      min ? h('div', null, a.below ? h('span', { style: 'color:var(--critical)' }, `▲ ${t('tip.belowMin', { n: min })}`) : t('tip.meetsMin', { n: min })) : null,
+      milestonesIn(r.group, col).map((ms) => h('div', { class: 'tip-ms' }, h('span', { class: 'ms-sym' }), ' ', h('b', null, ms.title || t('ms.default')),
+        ` · ${fmtDay(ms.date, { weekday: 'short', day: 'numeric', month: 'short' })}`)),
+      h('div', { class: 'sub hint' }, t('ms.addHint')),
+    ];
   }
   const c = r.cells[i];
   let body;
-  if (!c) body = `<div class="sub">${esc(t('tip.none'))}</div>`;
+  if (!c) body = h('div', { class: 'sub' }, t('tip.none'));
   else {
     const fmtRange = (e) => {
       const s = new Date(e.start); const en = new Date(e.end);
       const multi = en - s >= 86400000 || dayKey(s) !== dayKey(new Date(e.end - 1));
       return multi ? `${dshort(s)} – ${dshort(new Date(e.end - 1))}` : `${fmtTime(s)}–${fmtTime(en)}`;
     };
-    body = `<ul>${c.entries.slice(0, 8).map((e) => `<li><span class="sw" style="background:var(--s-${e.status})"></span>
-      <span><b>${esc(statusLabel(e.status))}</b> ${e.isPrivate ? `<i>${esc(t('table.private'))}</i>` : esc(e.subject || '')}</span>
-      <span class="time">${esc(fmtRange(e))}</span></li>`).join('')}</ul>
-      ${c.entries.length > 8 ? `<div class="sub">${esc(t('tip.more', { n: c.entries.length - 8 }))}</div>` : ''}
-      ${m.isWeek ? `<div class="sub">${esc(t('tip.daysAffected', { d: c.days, t: col.days.length }))}</div>` : ''}`;
+    body = [
+      h('ul', null, c.entries.slice(0, 8).map((e) => h('li', null,
+        h('span', { class: 'sw', style: `background:var(--s-${e.status})` }),
+        h('span', null, h('b', null, statusLabel(e.status)), ' ', e.isPrivate ? h('i', null, t('table.private')) : (e.subject || '')),
+        h('span', { class: 'time' }, fmtRange(e))))),
+      c.entries.length > 8 ? h('div', { class: 'sub' }, t('tip.more', { n: c.entries.length - 8 })) : null,
+      m.isWeek ? h('div', { class: 'sub' }, t('tip.daysAffected', { d: c.days, t: col.days.length })) : null,
+    ];
   }
-  return `<h4>${esc(r.person.name)}</h4><div class="sub">${esc(when)}</div>${body}`;
+  return [h('h4', null, r.person.name), h('div', { class: 'sub' }, when), body];
 }
 
 function wireChart() {
@@ -623,9 +643,9 @@ function wireChart() {
     const ms = group?.milestones?.find((m) => m.id === msEl.dataset.ms);
     showTipAt(e, ms ? milestoneTip(group, ms) : tooltipFor(rowEl, e.clientX - track.getBoundingClientRect().left));
   });
-  function showTipAt(e, html) {
-    if (!html) { tip.hidden = true; return; }
-    tip.innerHTML = html;
+  function showTipAt(e, content) {
+    if (!content) { tip.hidden = true; return; }
+    fill(tip, content);
     tip.hidden = false;
     const pad = 14;
     const r = tip.getBoundingClientRect();
@@ -735,4 +755,4 @@ async function main() {
   if (await syncOutlookCalendar()) refresh();
 }
 
-main().catch((e) => setStatus(`<span class="err">⚠ ${esc(e.message)}</span>`));
+main().catch((e) => setStatus(errText(e.message)));

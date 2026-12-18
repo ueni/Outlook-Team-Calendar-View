@@ -427,6 +427,71 @@ try {
     await idle(page);
   });
 
+  await step('markup in names, team names and milestone titles is shown as text, never run', async () => {
+    const evil = '<img src=x onerror="window.__xss=1"><b>Bold</b>';
+    const saved = await page.evaluate(async (evil) => {
+      const { teamviewConfig: c } = await chrome.storage.local.get('teamviewConfig');
+      const copy = structuredClone(c);
+      c.groups[0].name = `Team ${evil}`;
+      c.groups[0].milestones = [{ id: 'mx', date: new Date().toISOString().slice(0, 10), title: `MS ${evil}` }];
+      const p = c.persons.find((x) => x.id === c.groups[0].memberIds[0]);
+      p.name = `Ann ${evil}`;
+      await chrome.storage.local.set({ teamviewConfig: c });
+      return copy;
+    }, evil);
+    await page.reload();
+    await page.waitForSelector('.tv-bar');
+    await idle(page);
+    const where = ['#chart', '#teams', '#legend', '#status'];
+    const check = () => page.evaluate((where) => ({
+      xss: window.__xss, imgs: where.map((s) => document.querySelector(s).querySelectorAll('img, b:not(#tooltip b)').length),
+      group: document.querySelector('.tv-row.group .n').textContent, chip: document.querySelector('.team-chip').textContent,
+      person: [...document.querySelectorAll('.tv-row.person .n')].map((n) => n.textContent).find((x) => x.startsWith('Ann')),
+      ms: document.querySelector('.tv-ms')?.getAttribute('aria-label'),
+    }), where);
+    let r = await check();
+    assert.equal(r.xss, undefined);
+    assert.deepEqual(r.imgs, [0, 0, 0, 0]);
+    assert.equal(r.group, `Team ${evil}`);
+    assert.match(r.chip, /Team <img src=x/);
+    assert.equal(r.person, `Ann ${evil}`);
+    assert.match(r.ms, /MS <img src=x/);
+    // tooltips (team row, milestone) and the quick-filter highlight
+    const msBox = await page.$eval('.tv-ms', (b) => { const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
+    await page.mouse.move(msBox.x, msBox.y);
+    await page.waitForSelector('#tooltip:not([hidden])');
+    assert.deepEqual(await page.$eval('#tooltip', (t) => [t.querySelectorAll('img').length, t.querySelector('h4').textContent.trim()]), [0, `MS ${evil}`]);
+    await page.mouse.move(5, 5);
+    await page.type('#q', 'Ann <img');
+    await page.waitForFunction(() => document.querySelector('.tv-row.person mark'));
+    assert.equal(await page.$eval('.tv-row.person mark', (m) => m.textContent), 'Ann <img');
+    // table view and the settings drawer
+    await page.click('#clear');
+    await page.click('[data-view="table"]');
+    await page.waitForSelector('.tv-table');
+    assert.equal(await page.$$eval('.tv-table img', (x) => x.length), 0);
+    assert.ok(await page.$$eval('.tv-table td', (tds, name) => tds.some((td) => td.textContent === name), `Ann ${evil}`));
+    await page.click('[data-view="chart"]');
+    await page.click('#settings');
+    await page.waitForSelector('.s-member');
+    const s = await page.evaluate(() => ({
+      imgs: document.querySelector('.s-body').querySelectorAll('img').length,
+      item: document.querySelector('.s-item .s-item-name').textContent, title: document.querySelector('#tName').value,
+      names: [...document.querySelectorAll('.s-member-name')].map((n) => n.textContent),
+    }));
+    assert.equal(s.imgs, 0);
+    assert.equal(s.item, `Team ${evil}`);
+    assert.equal(s.title, `Team ${evil}`);
+    assert.ok(s.names.includes(`Ann ${evil}`));
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
+    r = await check();
+    assert.equal(r.xss, undefined);
+    await page.evaluate((c) => chrome.storage.local.set({ teamviewConfig: c }), saved);
+    await page.reload();
+    await page.waitForSelector('.tv-bar');
+  });
+
   await step('options page forwards to the settings drawer', async () => {
     const opt = await browser.newPage();
     await opt.goto(`${base}/src/options/options.html`);

@@ -7,8 +7,8 @@ import { t, locale } from '../lib/i18n.js';
 import { parseDayKey } from '../lib/dates.js';
 import { dayToX, xToDay, stepDay, MAX_TITLE, MS_COLORS } from '../lib/milestones.js';
 import { uid } from '../lib/config.js';
+import { h, fill } from '../lib/dom.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmtDay = (key, opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) => parseDayKey(key).toLocaleDateString(locale(), opts);
 const titleOf = (m) => m.title || t('ms.default');
 const colorOf = (m) => (MS_COLORS.includes(m.color) ? m.color : MS_COLORS[0]);
@@ -25,26 +25,30 @@ export function milestoneMarks(group, model) {
     .sort((a, b) => a.x - b.x);
   return shown.map(({ m, x }, i) => {
     const room = Math.min(LABEL_MAX, (shown[i + 1]?.x ?? width + 7) - x - 14);
-    const label = room >= LABEL_MIN ? `<span class="l" style="max-width:${room - 14}px">${esc(titleOf(m))}</span>` : '';
-    return `<button type="button" class="tv-ms" data-ms="${esc(m.id)}" data-c="${colorOf(m)}" style="left:${x}px"
-      aria-label="${esc(t('ms.aria', { title: titleOf(m), date: fmtDay(m.date) }))}"><span class="d"></span>${label}</button>`;
-  }).join('');
+    return h('button', {
+      type: 'button', class: 'tv-ms', 'data-ms': m.id, 'data-c': colorOf(m), style: `left:${x}px`,
+      'aria-label': t('ms.aria', { title: titleOf(m), date: fmtDay(m.date) }),
+    }, h('span', { class: 'd' }), room >= LABEL_MIN && h('span', { class: 'l', style: `max-width:${room - 14}px` }, titleOf(m)));
+  });
 }
 const LABEL_MIN = 54; // below this a label would show only one or two letters
 const LABEL_MAX = 170;
 
 /** Thin vertical lines through the team's person rows. */
 export function milestoneLines(group, model) {
-  return (group.milestones || []).map((m) => {
+  return (group.milestones || []).flatMap((m) => {
     const x = dayToX(model.columns, model.colW, m.date);
-    return x == null ? '' : `<div class="tv-ms-line" data-ms="${esc(m.id)}" data-c="${colorOf(m)}" style="left:${x}px"></div>`;
-  }).join('');
+    return x == null ? [] : [h('div', { class: 'tv-ms-line', 'data-ms': m.id, 'data-c': colorOf(m), style: `left:${x}px` })];
+  });
 }
 
 /** Tooltip for a hovered milestone. */
 export function milestoneTip(group, m) {
-  return `<h4><span class="ms-sym" data-c="${colorOf(m)}"></span> ${esc(titleOf(m))}</h4><div class="sub">${esc(fmtDay(m.date))} · ${esc(group.name)}</div>
-    <div class="sub">${esc(t('ms.tipHint'))}</div>`;
+  return [
+    h('h4', null, h('span', { class: 'ms-sym', 'data-c': colorOf(m) }), ' ', titleOf(m)),
+    h('div', { class: 'sub' }, `${fmtDay(m.date)} · ${group.name}`),
+    h('div', { class: 'sub' }, t('ms.tipHint')),
+  ];
 }
 
 /**
@@ -112,8 +116,8 @@ export function initMilestones({ chart, model, groups, save, hideTip }) {
     drag.date = xToDay(columns, colW, trackX(track, e.clientX));
     if (!drag.ghost) { drag.ghost = document.createElement('div'); drag.ghost.className = 'tv-ms ghost'; drag.ghost.dataset.c = drag.btn.dataset.c; }
     if (drag.ghost.parentElement !== track) track.append(drag.ghost);
-    const other = drag.to !== drag.from ? ` → ${esc(groupById(drag.to).name)}` : '';
-    drag.ghost.innerHTML = `<span class="d"></span><span class="l">${esc(fmtDay(drag.date, { weekday: 'short', day: 'numeric', month: 'short' }))}${other}</span>`;
+    const other = drag.to !== drag.from ? ` → ${groupById(drag.to).name}` : '';
+    fill(drag.ghost, h('span', { class: 'd' }), h('span', { class: 'l' }, fmtDay(drag.date, { weekday: 'short', day: 'numeric', month: 'short' }) + other));
     drag.ghost.style.left = `${dayToX(columns, colW, drag.date)}px`;
     // keep the pointer in view: scroll the chart near its edges
     const r = chart.getBoundingClientRect();
@@ -198,12 +202,16 @@ export function initMilestones({ chart, model, groups, save, hideTip }) {
     hideTip();
     editing = { id, isNew, color: colorOf(hit.m), was: colorOf(hit.m) };
     ed.setAttribute('aria-label', t('ms.editTitle', { team: hit.g.name }));
-    ed.innerHTML = `<div class="hd"><span class="ms-sym" data-c="${editing.color}"></span>${esc(t('ms.editTitle', { team: hit.g.name }))}</div>
-      <label>${esc(t('ms.title'))}<input id="msTitle" type="text" maxlength="${MAX_TITLE}" value="${esc(hit.m.title)}" placeholder="${esc(t('ms.default'))}"></label>
-      <div class="fld"><span id="msColorLbl">${esc(t('ms.color'))}</span><div class="swatches" role="radiogroup" aria-labelledby="msColorLbl">${MS_COLORS.map((c) => `<button type="button" role="radio" class="sw" data-c="${c}"
-        aria-checked="${c === editing.color}" tabindex="${c === editing.color ? 0 : -1}" aria-label="${esc(t(`ms.c.${c}`))}" title="${esc(t(`ms.c.${c}`))}"></button>`).join('')}</div></div>
-      <label>${esc(t('ms.date'))}<input id="msDate" type="date" value="${esc(hit.m.date)}" required></label>
-      <div class="ft"><button type="button" class="del" id="msDel">${esc(t('ms.delete'))}</button><button type="button" class="ok" id="msOk">${esc(t('ms.done'))}</button></div>`;
+    fill(ed,
+      h('div', { class: 'hd' }, h('span', { class: 'ms-sym', 'data-c': editing.color }), t('ms.editTitle', { team: hit.g.name })),
+      h('label', null, t('ms.title'), h('input', { id: 'msTitle', type: 'text', maxlength: MAX_TITLE, value: hit.m.title, placeholder: t('ms.default') })),
+      h('div', { class: 'fld' }, h('span', { id: 'msColorLbl' }, t('ms.color')),
+        h('div', { class: 'swatches', role: 'radiogroup', 'aria-labelledby': 'msColorLbl' }, MS_COLORS.map((c) => h('button', {
+          type: 'button', role: 'radio', class: 'sw', 'data-c': c, 'aria-checked': String(c === editing.color),
+          tabindex: c === editing.color ? 0 : -1, 'aria-label': t(`ms.c.${c}`), title: t(`ms.c.${c}`),
+        })))),
+      h('label', null, t('ms.date'), h('input', { id: 'msDate', type: 'date', value: hit.m.date, required: true })),
+      h('div', { class: 'ft' }, h('button', { type: 'button', class: 'del', id: 'msDel' }, t('ms.delete')), h('button', { type: 'button', class: 'ok', id: 'msOk' }, t('ms.done'))));
     ed.hidden = false;
     const b = btn.getBoundingClientRect();
     const r = ed.getBoundingClientRect();
