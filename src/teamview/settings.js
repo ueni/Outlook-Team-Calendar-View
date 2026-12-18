@@ -2,6 +2,7 @@
 // Sections: Teams (members, directory search, import from Outlook), Views, General, Backup.
 import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
+import { h, fill } from '../lib/dom.js';
 import { SPONSOR_URL } from '../lib/links.js';
 import { calendarKey, clearedConfig, defaultProfile, demoConfig, normalizeCalendar, normalizeConfig, parsePersons, uid } from '../lib/config.js';
 import { STATUSES } from '../lib/engine.js';
@@ -9,7 +10,6 @@ import { t, weekdayName, LANGS } from '../lib/i18n.js';
 import { calFromOutlook } from '../lib/dates.js';
 import { normName } from '../providers/owa.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const RULE_KEYS = ['firstDay', 'firstFourDayWeek', 'firstFullWeek'];
 const RANGE_WEEKS = [2, 4, 8, 12, 26, 52];
@@ -22,6 +22,15 @@ function initials(name) {
   const parts = String(name).replace(/[^\p{L}\s-]/gu, ' ').split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?';
 }
+const ic = (name, slot) => h('span', { class: 'ic', slot }, icons[name]());
+const btn = (attrs, ...children) => h('fluent-button', attrs, ...children);
+const avatar = (name, cls = 's-avatar') => h('span', { class: cls, 'aria-hidden': 'true' }, initials(name));
+const personText = (name, mail) => h('span', { class: 's-member-text' }, h('span', { class: 's-member-name' }, name), h('span', { class: 's-member-mail' }, mail));
+const muted = (text, cls = 's-muted s-pad') => h('p', { class: cls }, text);
+const errP = (text) => h('p', { class: 'err' }, text);
+const card = (cls, ...children) => h('div', { class: cls ? `s-card ${cls}` : 's-card' }, ...children);
+const field = (label, ...children) => h('label', { class: 's-field' }, h('span', null, label), ...children);
+const opt = (value, label, selected) => h('option', { value, selected }, label);
 function workDaysText(mask) {
   const on = WEEK_ORDER.filter((d) => mask & (1 << d)).map((d) => weekdayName(d, 'short'));
   return on.join(', ') || t('s.none');
@@ -116,34 +125,32 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
     return added;
   }
 
-  function teamListHtml() {
+  function teamList() {
     const groups = cfg().groups;
-    return `<div class="s-list">
-      <div class="s-list-items" role="listbox" aria-label="${esc(t('s.nav.teams'))}">
-        ${groups.map((g) => `<button type="button" class="s-item${g.id === ui.teamId && ui.teamMode === 'detail' ? ' active' : ''}" data-team="${esc(g.id)}" role="option" aria-selected="${g.id === ui.teamId}">
-          <span class="s-item-name">${esc(g.name)}</span><span class="s-badge">${g.memberIds.length}</span></button>`).join('')
-          || `<p class="s-muted s-pad">${esc(t('s.t.noTeams'))}</p>`}
-      </div>
-      <div class="s-list-actions">
-        <fluent-button id="tNew" size="small" appearance="subtle"><span slot="start" class="ic">${icons.add}</span>${esc(t('s.t.new'))}</fluent-button>
-        <fluent-button id="tImport" size="small" appearance="primary"><span slot="start" class="ic">${icons.download}</span>${esc(t('s.t.import'))}</fluent-button>
-      </div>
-    </div>`;
+    return h('div', { class: 's-list' },
+      h('div', { class: 's-list-items', role: 'listbox', 'aria-label': t('s.nav.teams') },
+        groups.length ? groups.map((g) => h('button', {
+          type: 'button', class: `s-item${g.id === ui.teamId && ui.teamMode === 'detail' ? ' active' : ''}`,
+          'data-team': g.id, role: 'option', 'aria-selected': String(g.id === ui.teamId),
+        }, h('span', { class: 's-item-name' }, g.name), h('span', { class: 's-badge' }, g.memberIds.length)))
+          : muted(t('s.t.noTeams'))),
+      h('div', { class: 's-list-actions' },
+        btn({ id: 'tNew', size: 'small', appearance: 'subtle' }, ic('add', 'start'), t('s.t.new')),
+        btn({ id: 'tImport', size: 'small', appearance: 'primary' }, ic('download', 'start'), t('s.t.import'))));
   }
 
   function renderTeams() {
     const t = team();
     let detail;
-    if (ui.teamMode === 'import') detail = importHtml();
+    if (ui.teamMode === 'import') detail = importView();
     else if (!t) {
-      detail = `<div class="s-empty">
-        <div class="s-empty-icon">${icons.people}</div>
-        <h3>${esc(tr('s.t.firstTitle'))}</h3>
-        <p class="s-muted">${esc(tr('s.t.firstText'))}</p>
-        <div class="s-row"><fluent-button appearance="primary" data-act="import">${esc(tr('s.t.import'))}</fluent-button>
-        <fluent-button data-act="new">${esc(tr('s.t.newEmpty'))}</fluent-button></div></div>`;
-    } else detail = teamDetailHtml(t);
-    body.innerHTML = `<div class="s-split">${teamListHtml()}<div class="s-detail">${detail}</div></div>`;
+      detail = h('div', { class: 's-empty' },
+        h('div', { class: 's-empty-icon' }, icons.people()),
+        h('h3', null, tr('s.t.firstTitle')),
+        h('p', { class: 's-muted' }, tr('s.t.firstText')),
+        h('div', { class: 's-row' }, btn({ appearance: 'primary', 'data-act': 'import' }, tr('s.t.import')), btn({ 'data-act': 'new' }, tr('s.t.newEmpty'))));
+    } else detail = teamDetail(t);
+    fill(body, h('div', { class: 's-split' }, teamList(), h('div', { class: 's-detail' }, detail)));
     wireTeams();
   }
 
@@ -152,49 +159,38 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
     const members = t.memberIds.map(personById).filter(Boolean)
       .filter((p) => !q || normName(`${p.name} ${p.email}`).includes(q))
       .sort((a, b) => a.name.localeCompare(b.name));
-    if (!members.length) return `<p class="s-muted s-pad">${esc(tr(t.memberIds.length ? 's.t.noMatch' : 's.t.noMembers'))}</p>`;
-    return members.map((p) => `<div class="s-member" data-pid="${esc(p.id)}">
-      <span class="s-avatar" aria-hidden="true">${esc(initials(p.name))}</span>
-      <span class="s-member-text"><span class="s-member-name">${esc(p.name)}</span><span class="s-member-mail">${esc(p.email)}</span></span>
-      <fluent-button size="small" appearance="subtle" icon-only data-remove="${esc(p.id)}" aria-label="${esc(tr('s.t.removeLabel', { name: p.name }))}" title="${esc(tr('s.t.remove'))}"><span class="ic">${icons.dismiss}</span></fluent-button>
-    </div>`).join('');
+    if (!members.length) return muted(tr(t.memberIds.length ? 's.t.noMatch' : 's.t.noMembers'));
+    return members.map((p) => h('div', { class: 's-member', 'data-pid': p.id },
+      avatar(p.name), personText(p.name, p.email),
+      btn({ size: 'small', appearance: 'subtle', 'icon-only': true, 'data-remove': p.id, 'aria-label': tr('s.t.removeLabel', { name: p.name }), title: tr('s.t.remove') }, ic('dismiss'))));
   }
 
-  function teamDetailHtml(t) {
+  function teamDetail(t) {
     const owa = cfg().source.type === 'owa';
-    return `<div class="s-detail-head">
-        <input class="s-title-input" id="tName" value="${esc(t.name)}" aria-label="${esc(tr('s.t.name'))}">
-        <fluent-button size="small" appearance="subtle" id="tDelete" class="danger"><span slot="start" class="ic">${icons.delete}</span>${esc(tr('s.t.delete'))}</fluent-button>
-      </div>
-      <div class="s-card">
-        <div class="s-field-row">
-          <label class="s-field"><span>${esc(tr('s.t.min'))}</span>
-            <input id="tMin" type="number" min="0" max="999" value="${t.minAvailable || 0}" class="s-num"></label>
-          <p class="s-hint">${esc(tr('s.t.minHint'))}</p>
-        </div>
-      </div>
-      <div class="s-card">
-        <h4>${esc(tr('s.t.add'))}</h4>
-        <div class="s-suggest" id="tSuggestWrap">
-          <span class="ic s-input-ic">${icons.search}</span>
-          <input id="tSearch" type="search" autocomplete="off" placeholder="${esc(tr(owa ? 's.t.searchDir' : 's.t.searchManual'))}" aria-label="${esc(tr('s.t.addPerson'))}">
-          <div class="s-suggest-list" id="tSuggest" role="listbox" hidden></div>
-        </div>
-        <div class="s-row s-gap-top">
-          <button type="button" class="s-link" id="tPasteToggle">${esc(tr(ui.showPaste ? 's.t.pasteHide' : 's.t.pasteShow'))}</button>
-        </div>
-        ${ui.showPaste ? `<div class="s-paste">
-          <textarea id="tPaste" rows="5" placeholder="${esc(tr('s.t.pastePh')).replace(/\n/g, '&#10;')}"></textarea>
-          <div class="s-row"><fluent-button size="small" appearance="primary" id="tPasteAdd">${esc(tr('s.t.addToTeam'))}</fluent-button><span class="s-muted" id="tPasteMsg"></span></div>
-        </div>` : ''}
-      </div>
-      <div class="s-card s-card-flush">
-        <div class="s-card-head">
-          <h4>${esc(tr('s.t.members'))} <span class="s-badge">${t.memberIds.length}</span></h4>
-          ${t.memberIds.length > 6 ? `<input id="tFilter" type="search" class="s-filter" placeholder="${esc(tr('s.t.filterMembers'))}" value="${esc(ui.memberFilter)}" aria-label="${esc(tr('s.t.filterMembers'))}">` : ''}
-        </div>
-        <div class="s-members" id="tMembers">${memberRows(t)}</div>
-      </div>`;
+    return [
+      h('div', { class: 's-detail-head' },
+        h('input', { class: 's-title-input', id: 'tName', value: t.name, 'aria-label': tr('s.t.name') }),
+        btn({ size: 'small', appearance: 'subtle', id: 'tDelete', class: 'danger' }, ic('delete', 'start'), tr('s.t.delete'))),
+      card(null, h('div', { class: 's-field-row' },
+        field(tr('s.t.min'), h('input', { id: 'tMin', type: 'number', min: 0, max: 999, value: t.minAvailable || 0, class: 's-num' })),
+        h('p', { class: 's-hint' }, tr('s.t.minHint')))),
+      card(null,
+        h('h4', null, tr('s.t.add')),
+        h('div', { class: 's-suggest', id: 'tSuggestWrap' },
+          h('span', { class: 'ic s-input-ic' }, icons.search()),
+          h('input', { id: 'tSearch', type: 'search', autocomplete: 'off', placeholder: tr(owa ? 's.t.searchDir' : 's.t.searchManual'), 'aria-label': tr('s.t.addPerson') }),
+          h('div', { class: 's-suggest-list', id: 'tSuggest', role: 'listbox', hidden: true })),
+        h('div', { class: 's-row s-gap-top' },
+          h('button', { type: 'button', class: 's-link', id: 'tPasteToggle' }, tr(ui.showPaste ? 's.t.pasteHide' : 's.t.pasteShow'))),
+        ui.showPaste ? h('div', { class: 's-paste' },
+          h('textarea', { id: 'tPaste', rows: 5, placeholder: tr('s.t.pastePh') }),
+          h('div', { class: 's-row' }, btn({ size: 'small', appearance: 'primary', id: 'tPasteAdd' }, tr('s.t.addToTeam')), h('span', { class: 's-muted', id: 'tPasteMsg' }))) : null),
+      card('s-card-flush',
+        h('div', { class: 's-card-head' },
+          h('h4', null, `${tr('s.t.members')} `, h('span', { class: 's-badge' }, t.memberIds.length)),
+          t.memberIds.length > 6 ? h('input', { id: 'tFilter', type: 'search', class: 's-filter', placeholder: tr('s.t.filterMembers'), value: ui.memberFilter, 'aria-label': tr('s.t.filterMembers') }) : null),
+        h('div', { class: 's-members', id: 'tMembers' }, memberRows(t))),
+    ];
   }
 
   let searchSeq = 0;
@@ -206,10 +202,10 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
     const parsed = parsePersons(q);
     let items = parsed.map((p) => ({ ...p, source: 'typed' }));
     if (cfg().source.type === 'owa' && q.trim().length >= 2 && !parsed.length) {
-      list.innerHTML = `<div class="s-suggest-msg">${esc(tr('s.t.searching'))}</div>`; list.hidden = false; wrap.classList.add('suggest-open');
+      fill(list, h('div', { class: 's-suggest-msg' }, tr('s.t.searching'))); list.hidden = false; wrap.classList.add('suggest-open');
       try { items = (await send({ type: 'owaFindPeople', query: q.trim() })).map((p) => ({ ...p, source: 'dir' })); } catch (e) {
         if (seq !== searchSeq) return;
-        list.innerHTML = `<div class="s-suggest-msg err">${esc(e.message)}</div>`;
+        fill(list, h('div', { class: 's-suggest-msg err' }, e.message));
         return;
       }
     }
@@ -217,10 +213,12 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
     const t = team();
     const inTeam = new Set(t.memberIds.map((id) => personById(id)?.email.toLowerCase()));
     if (!q.trim()) { list.hidden = true; wrap.classList.remove('suggest-open'); return; }
-    list.innerHTML = items.length ? items.map((p, i) => `<button type="button" class="s-suggest-item" role="option" data-i="${i}" ${inTeam.has(p.email.toLowerCase()) ? 'disabled' : ''}>
-        <span class="s-avatar sm">${esc(initials(p.name))}</span><span class="s-member-text"><span class="s-member-name">${esc(p.name)}</span><span class="s-member-mail">${esc(p.email)}</span></span>
-        ${inTeam.has(p.email.toLowerCase()) ? `<span class="s-badge">${esc(tr('s.t.inTeam'))}</span>` : `<span class="ic">${icons.add}</span>`}</button>`).join('')
-      : `<div class="s-suggest-msg">${esc(tr(cfg().source.type === 'owa' ? 's.t.noDir' : 's.t.enterEmail'))}</div>`;
+    fill(list, items.length ? items.map((p, i) => {
+      const member = inTeam.has(p.email.toLowerCase());
+      return h('button', { type: 'button', class: 's-suggest-item', role: 'option', 'data-i': i, disabled: member },
+        avatar(p.name, 's-avatar sm'), personText(p.name, p.email),
+        member ? h('span', { class: 's-badge' }, tr('s.t.inTeam')) : ic('add'));
+    }) : h('div', { class: 's-suggest-msg' }, tr(cfg().source.type === 'owa' ? 's.t.noDir' : 's.t.enterEmail')));
     list._items = items;
     list.hidden = false; wrap.classList.add('suggest-open');
   }
@@ -228,7 +226,7 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
   function refreshMembers() {
     const t = team();
     const m = root.querySelector('#tMembers');
-    if (m) m.innerHTML = memberRows(t);
+    if (m) fill(m, memberRows(t));
     root.querySelectorAll('.s-card-head .s-badge').forEach((b) => { b.textContent = t.memberIds.length; });
     const item = root.querySelector(`.s-item[data-team="${CSS.escape(t.id)}"] .s-badge`);
     if (item) item.textContent = t.memberIds.length;
@@ -309,42 +307,43 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
   }
 
   // ---- import from Outlook (inside Teams) ------------------------------------
-  function importHtml() {
+  function importView() {
     const s = ui.imp;
-    const head = `<div class="s-detail-head"><h3 class="s-h">${esc(t('s.t.import'))}</h3>
-      <fluent-button size="small" appearance="subtle" id="iBack">${esc(t('s.i.cancel'))}</fluent-button></div>`;
-    if (!s || s.loading) return `${head}<div class="s-card"><fluent-spinner size="small"></fluent-spinner> ${esc(t('s.i.loading'))}</div>`;
-    if (s.error) return `${head}<div class="s-card"><p class="err">${esc(s.error)}</p><fluent-button id="iRetry">${esc(t('s.i.retry'))}</fluent-button></div>`;
+    const head = h('div', { class: 's-detail-head' }, h('h3', { class: 's-h' }, t('s.t.import')),
+      btn({ size: 'small', appearance: 'subtle', id: 'iBack' }, t('s.i.cancel')));
+    if (!s || s.loading) return [head, card(null, h('fluent-spinner', { size: 'small' }), ` ${t('s.i.loading')}`)];
+    if (s.error) return [head, card(null, errP(s.error), btn({ id: 'iRetry' }, t('s.i.retry')))];
     const q = normName(s.filter);
     const entries = s.entries.filter((e) => !q || normName(`${e.name} ${e.groups.join(' ')}`).includes(q));
     const target = s.target;
-    return `${head}
-      <div class="s-card">
-        <h4><span class="s-step">1</span>${esc(t('s.i.step1'))}</h4>
-        <div class="s-chips">${s.groups.map((g) => `<button type="button" class="s-chip" data-g="${esc(g.name)}" aria-pressed="${s.selectedGroups.has(g.name)}">${esc(g.name)} <span class="s-muted">${g.entries.length}</span></button>`).join('')}</div>
-        ${s.note ? `<p class="s-hint">${esc(s.note)}</p>` : ''}
-      </div>
-      ${s.selectedGroups.size ? `<div class="s-card s-card-flush">
-        <div class="s-card-head"><h4><span class="s-step">2</span>${esc(t('s.i.step2'))} <span class="s-badge">${s.selected.size} / ${s.entries.length}</span></h4>
-          <input id="iFilter" type="search" class="s-filter" placeholder="${esc(t('s.i.filter'))}" value="${esc(s.filter)}" aria-label="${esc(t('s.i.filterLabel'))}">
-          <button type="button" class="s-link" id="iAll">${esc(t('s.i.all'))}</button><button type="button" class="s-link" id="iNone">${esc(t('s.i.none'))}</button></div>
-        <div class="s-members s-scroll">${entries.map((e) => `<label class="s-member s-check">
-          <input type="checkbox" data-k="${esc(e.key)}" ${s.selected.has(e.key) ? 'checked' : ''}>
-          <span class="s-avatar sm">${esc(initials(e.name))}</span>
-          <span class="s-member-text"><span class="s-member-name">${esc(e.name)}</span><span class="s-member-mail">${esc(e.email || e.groups.join(', '))}</span></span></label>`).join('') || `<p class="s-muted s-pad">${esc(t('s.i.nothing'))}</p>`}</div>
-      </div>
-      <div class="s-card">
-        <h4><span class="s-step">3</span>${esc(t('s.i.step3'))}</h4>
-        <div class="s-row">
-          <select id="iTarget" aria-label="${esc(t('s.i.target'))}">
-            <option value="__new" ${target === '__new' ? 'selected' : ''}>${esc(t('s.i.newTeam'))}</option>
-            ${cfg().groups.map((g) => `<option value="${esc(g.id)}" ${target === g.id ? 'selected' : ''}>${esc(g.name)} (${g.memberIds.length})</option>`).join('')}
-          </select>
-          ${target === '__new' ? `<input id="iNewName" value="${esc(s.newName)}" placeholder="${esc(t('s.t.name'))}" aria-label="${esc(t('s.i.newTeamName'))}">` : ''}
-          <fluent-button appearance="primary" id="iGo" ${s.busy ? 'disabled' : ''}>${esc(s.busy ? t('s.i.importing') : t('s.i.go', { n: s.selected.size }))}</fluent-button>
-        </div>
-        ${s.result || ''}
-      </div>` : ''}`;
+    const step = (n, label, ...rest) => h('h4', null, h('span', { class: 's-step' }, n), label, ...rest);
+    return [head,
+      card(null,
+        step(1, t('s.i.step1')),
+        h('div', { class: 's-chips' }, s.groups.map((g) => h('button', { type: 'button', class: 's-chip', 'data-g': g.name, 'aria-pressed': String(s.selectedGroups.has(g.name)) },
+          `${g.name} `, h('span', { class: 's-muted' }, g.entries.length)))),
+        s.note ? h('p', { class: 's-hint' }, s.note) : null),
+      s.selectedGroups.size ? [
+        card('s-card-flush',
+          h('div', { class: 's-card-head' },
+            step(2, `${t('s.i.step2')} `, h('span', { class: 's-badge' }, `${s.selected.size} / ${s.entries.length}`)),
+            h('input', { id: 'iFilter', type: 'search', class: 's-filter', placeholder: t('s.i.filter'), value: s.filter, 'aria-label': t('s.i.filterLabel') }),
+            h('button', { type: 'button', class: 's-link', id: 'iAll' }, t('s.i.all')),
+            h('button', { type: 'button', class: 's-link', id: 'iNone' }, t('s.i.none'))),
+          h('div', { class: 's-members s-scroll' }, entries.length ? entries.map((e) => h('label', { class: 's-member s-check' },
+            h('input', { type: 'checkbox', 'data-k': e.key, checked: s.selected.has(e.key) }),
+            avatar(e.name, 's-avatar sm'), personText(e.name, e.email || e.groups.join(', '))))
+            : muted(t('s.i.nothing')))),
+        card(null,
+          step(3, t('s.i.step3')),
+          h('div', { class: 's-row' },
+            h('select', { id: 'iTarget', 'aria-label': t('s.i.target') },
+              opt('__new', t('s.i.newTeam'), target === '__new'),
+              cfg().groups.map((g) => opt(g.id, `${g.name} (${g.memberIds.length})`, target === g.id))),
+            target === '__new' ? h('input', { id: 'iNewName', value: s.newName, placeholder: t('s.t.name'), 'aria-label': t('s.i.newTeamName') }) : null,
+            btn({ appearance: 'primary', id: 'iGo', disabled: s.busy }, s.busy ? t('s.i.importing') : t('s.i.go', { n: s.selected.size }))),
+          s.result ? errP(s.result) : null),
+      ] : null];
   }
 
   async function loadImport() {
@@ -420,7 +419,7 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
   async function doImport() {
     const s = ui.imp;
     const chosen = s.entries.filter((e) => s.selected.has(e.key));
-    if (!chosen.length) { s.result = `<p class="err">${esc(t('s.i.nothingSelected'))}</p>`; renderTeams(); return; }
+    if (!chosen.length) { s.result = t('s.i.nothingSelected'); renderTeams(); return; }
     s.busy = true; renderTeams();
     try {
       const byName = new Map(cfg().persons.map((p) => [normName(p.name), p]));
@@ -446,9 +445,10 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
       ui.teamId = tm.id; ui.teamMode = 'detail';
       renderTeams();
       const msg = root.querySelector('.s-detail');
-      msg.insertAdjacentHTML('afterbegin', `<div class="s-banner ok">${esc(t('s.i.done', { n, team: tm.name }))}${unresolved.length ? ` <span class="err">${esc(t('s.i.unresolved', { list: unresolved.join(', ') }))}</span>` : ''}</div>`);
+      msg.prepend(h('div', { class: 's-banner ok' }, t('s.i.done', { n, team: tm.name }),
+        unresolved.length ? [' ', h('span', { class: 'err' }, t('s.i.unresolved', { list: unresolved.join(', ') }))] : null));
     } catch (e) {
-      s.busy = false; s.result = `<p class="err">${esc(e.message)}</p>`; renderTeams();
+      s.busy = false; s.result = e.message; renderTeams();
     }
   }
 
@@ -460,62 +460,53 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
   function renderViews() {
     const v = view();
     ui.viewId = v.id;
-    const list = `<div class="s-list">
-      <div class="s-list-items" role="listbox" aria-label="${esc(t('s.v.list'))}">
-        ${cfg().profiles.map((p) => `<button type="button" class="s-item${p.id === v.id ? ' active' : ''}" data-view="${esc(p.id)}" role="option" aria-selected="${p.id === v.id}">
-          <span class="s-item-name">${esc(p.name)}</span>${p.id === cfg().activeProfileId ? `<span class="s-badge brand">${esc(t('s.v.shown'))}</span>` : ''}</button>`).join('')}
-      </div>
-      <div class="s-list-actions">
-        <fluent-button id="vNew" size="small" appearance="subtle"><span slot="start" class="ic">${icons.add}</span>${esc(t('s.v.new'))}</fluent-button>
-      </div></div>`;
-    const seg = (name, val, opts) => `<div class="s-seg" data-seg="${name}">${opts.map(([k, l]) => `<button type="button" data-val="${k}" aria-pressed="${String(val) === String(k)}">${l}</button>`).join('')}</div>`;
-    const detail = `<div class="s-detail-head">
-        <input class="s-title-input" id="vName" value="${esc(v.name)}" aria-label="${esc(t('s.v.name'))}">
-        ${v.id !== cfg().activeProfileId ? `<fluent-button size="small" appearance="primary" id="vUse">${esc(t('s.v.use'))}</fluent-button>` : ''}
-        <fluent-button size="small" appearance="subtle" id="vDup"><span slot="start" class="ic">${icons.copy}</span>${esc(t('s.v.dup'))}</fluent-button>
-        <fluent-button size="small" appearance="subtle" id="vDel" class="danger" ${cfg().profiles.length < 2 ? 'disabled' : ''}><span slot="start" class="ic">${icons.delete}</span>${esc(t('s.v.del'))}</fluent-button>
-      </div>
-      <div class="s-card">
-        <h4>${esc(t('s.v.what'))}</h4>
-        <div class="s-field"><span>${esc(t('s.v.teams'))}</span>
-          <div class="s-chips">${cfg().groups.map((g) => `<button type="button" class="s-chip" data-vgroup="${esc(g.id)}" aria-pressed="${v.groupIds.includes(g.id)}">${esc(g.name)}</button>`).join('') || `<span class="s-muted">${esc(t('s.t.noTeams'))}</span>`}</div>
-          <span class="s-hint">${v.groupIds.length ? '' : esc(t('s.v.allTeams'))}</span></div>
-        <div class="s-field"><span>${esc(t('s.v.types'))}</span>
-          <div class="s-chips">${STATUSES.map((s) => `<button type="button" class="s-chip" data-vstatus="${s}" aria-pressed="${v.statuses.includes(s)}"><span class="dot" style="background:var(--s-${s})"></span>${esc(statusLabel(s))}</button>`).join('')}</div></div>
-      </div>
-      <div class="s-card">
-        <h4>${esc(t('s.v.entries'))}</h4>
-        <div class="s-grid">
-          <label class="s-field"><span>${esc(t('s.v.minHours'))}</span><input data-f="minHours" type="number" min="0" max="240" step="0.5" value="${v.minHours}" class="s-num"></label>
-          <label class="s-field"><span>${esc(t('s.v.inc'))}</span><input data-f="includeKeywords" value="${esc(v.includeKeywords)}" placeholder="${esc(t('s.v.incPh'))}"></label>
-          <label class="s-field"><span>${esc(t('s.v.exc'))}</span><input data-f="excludeKeywords" value="${esc(v.excludeKeywords)}" placeholder="${esc(t('s.v.excPh'))}"></label>
-        </div>
-      </div>
-      <div class="s-card">
-        <h4>${esc(t('s.v.layout'))}</h4>
-        <div class="s-grid">
-          <div class="s-field"><span>${esc(t('s.v.columns'))}</span>${seg('granularity', v.granularity, [['day', esc(t('cols.day'))], ['week', esc(t('cols.week'))]])}</div>
-          <label class="s-field"><span>${esc(t('s.v.range'))}</span><select data-f="rangeWeeks">${(RANGE_WEEKS.includes(v.rangeWeeks) ? RANGE_WEEKS : [...RANGE_WEEKS, v.rangeWeeks]).map((w) => `<option value="${w}" ${w === v.rangeWeeks ? 'selected' : ''}>${esc(rangeLabel(w))}</option>`).join('')}</select></label>
-          <label class="s-field"><span>${esc(t('s.v.start'))}</span><input data-f="startOffsetWeeks" type="number" min="-52" max="52" value="${v.startOffsetWeeks}" class="s-num"></label>
-        </div>
-        <div class="s-row s-gap-top">
-          <label class="s-toggle"><input type="checkbox" data-f="showWeekends" ${v.showWeekends ? 'checked' : ''}><span class="s-switch"></span>${esc(t('s.v.nonwork'))}</label>
-          <label class="s-toggle"><input type="checkbox" data-f="hideEmpty" ${v.hideEmpty ? 'checked' : ''}><span class="s-switch"></span>${esc(t('s.v.onlyEntries'))}</label>
-        </div>
-      </div>
-      <details class="s-card s-adv">
-        <summary>${esc(t('s.v.adv'))}</summary>
-        <div class="s-grid s-gap-top">
-          <label class="s-field"><span>${esc(t('s.v.hours'))}</span>
-            <span class="s-row"><input data-f="workdayStart" type="number" min="0" max="23" value="${v.workdayStart}" class="s-num"> – <input data-f="workdayEnd" type="number" min="1" max="24" value="${v.workdayEnd}" class="s-num"> h</span></label>
-          <label class="s-field"><span>${esc(t('s.v.unknown'))}</span>
-            <select data-f="unknownSubject">
-              <option value="keep" ${v.unknownSubject === 'keep' ? 'selected' : ''}>${esc(t('s.v.keep'))}</option>
-              <option value="drop" ${v.unknownSubject === 'drop' ? 'selected' : ''}>${esc(t('s.v.drop'))}</option>
-            </select></label>
-        </div>
-      </details>`;
-    body.innerHTML = `<div class="s-split">${list}<div class="s-detail">${detail}</div></div>`;
+    const list = h('div', { class: 's-list' },
+      h('div', { class: 's-list-items', role: 'listbox', 'aria-label': t('s.v.list') },
+        cfg().profiles.map((p) => h('button', { type: 'button', class: `s-item${p.id === v.id ? ' active' : ''}`, 'data-view': p.id, role: 'option', 'aria-selected': String(p.id === v.id) },
+          h('span', { class: 's-item-name' }, p.name), p.id === cfg().activeProfileId ? h('span', { class: 's-badge brand' }, t('s.v.shown')) : null))),
+      h('div', { class: 's-list-actions' }, btn({ id: 'vNew', size: 'small', appearance: 'subtle' }, ic('add', 'start'), t('s.v.new'))));
+    const seg = (name, val, opts) => h('div', { class: 's-seg', 'data-seg': name },
+      opts.map(([k, l]) => h('button', { type: 'button', 'data-val': k, 'aria-pressed': String(String(val) === String(k)) }, l)));
+    const num = (f, min, max, extra) => h('input', { 'data-f': f, type: 'number', min, max, ...extra, value: v[f], class: 's-num' });
+    const toggle = (f, label) => h('label', { class: 's-toggle' }, h('input', { type: 'checkbox', 'data-f': f, checked: !!v[f] }), h('span', { class: 's-switch' }), label);
+    const chips = (items) => h('div', { class: 's-chips' }, items);
+    const detail = [
+      h('div', { class: 's-detail-head' },
+        h('input', { class: 's-title-input', id: 'vName', value: v.name, 'aria-label': t('s.v.name') }),
+        v.id !== cfg().activeProfileId ? btn({ size: 'small', appearance: 'primary', id: 'vUse' }, t('s.v.use')) : null,
+        btn({ size: 'small', appearance: 'subtle', id: 'vDup' }, ic('copy', 'start'), t('s.v.dup')),
+        btn({ size: 'small', appearance: 'subtle', id: 'vDel', class: 'danger', disabled: cfg().profiles.length < 2 }, ic('delete', 'start'), t('s.v.del'))),
+      card(null,
+        h('h4', null, t('s.v.what')),
+        h('div', { class: 's-field' }, h('span', null, t('s.v.teams')),
+          chips(cfg().groups.length ? cfg().groups.map((g) => h('button', { type: 'button', class: 's-chip', 'data-vgroup': g.id, 'aria-pressed': String(v.groupIds.includes(g.id)) }, g.name))
+            : h('span', { class: 's-muted' }, t('s.t.noTeams'))),
+          h('span', { class: 's-hint' }, v.groupIds.length ? '' : t('s.v.allTeams'))),
+        h('div', { class: 's-field' }, h('span', null, t('s.v.types')),
+          chips(STATUSES.map((st) => h('button', { type: 'button', class: 's-chip', 'data-vstatus': st, 'aria-pressed': String(v.statuses.includes(st)) },
+            h('span', { class: 'dot', style: `background:var(--s-${st})` }), statusLabel(st)))))),
+      card(null,
+        h('h4', null, t('s.v.entries')),
+        h('div', { class: 's-grid' },
+          field(t('s.v.minHours'), num('minHours', 0, 240, { step: 0.5 })),
+          field(t('s.v.inc'), h('input', { 'data-f': 'includeKeywords', value: v.includeKeywords, placeholder: t('s.v.incPh') })),
+          field(t('s.v.exc'), h('input', { 'data-f': 'excludeKeywords', value: v.excludeKeywords, placeholder: t('s.v.excPh') })))),
+      card(null,
+        h('h4', null, t('s.v.layout')),
+        h('div', { class: 's-grid' },
+          h('div', { class: 's-field' }, h('span', null, t('s.v.columns')), seg('granularity', v.granularity, [['day', t('cols.day')], ['week', t('cols.week')]])),
+          field(t('s.v.range'), h('select', { 'data-f': 'rangeWeeks' },
+            (RANGE_WEEKS.includes(v.rangeWeeks) ? RANGE_WEEKS : [...RANGE_WEEKS, v.rangeWeeks]).map((w) => opt(w, rangeLabel(w), w === v.rangeWeeks)))),
+          field(t('s.v.start'), num('startOffsetWeeks', -52, 52))),
+        h('div', { class: 's-row s-gap-top' }, toggle('showWeekends', t('s.v.nonwork')), toggle('hideEmpty', t('s.v.onlyEntries')))),
+      h('details', { class: 's-card s-adv' },
+        h('summary', null, t('s.v.adv')),
+        h('div', { class: 's-grid s-gap-top' },
+          field(t('s.v.hours'), h('span', { class: 's-row' }, num('workdayStart', 0, 23), ' – ', num('workdayEnd', 1, 24), ' h')),
+          field(t('s.v.unknown'), h('select', { 'data-f': 'unknownSubject' },
+            opt('keep', t('s.v.keep'), v.unknownSubject === 'keep'), opt('drop', t('s.v.drop'), v.unknownSubject === 'drop'))))),
+    ];
+    fill(body, h('div', { class: 's-split' }, list, h('div', { class: 's-detail' }, detail)));
     wireViews();
   }
 
@@ -578,43 +569,39 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
     const c = cfg();
     const cal = c.calendar;
     const auto = cal.mode === 'outlook';
-    body.innerHTML = `<div class="s-single">
-      <div class="s-card">
-        <h4>${esc(t('s.g.data'))}</h4>
-        <div class="s-options">
-          <label class="s-option"><input type="radio" name="src" value="owa" ${c.source.type === 'owa' ? 'checked' : ''}>
-            <span><b>${esc(t('s.g.owa'))}</b><span class="s-hint">${esc(t('s.g.owaHint'))}</span></span></label>
-          <label class="s-option"><input type="radio" name="src" value="demo" ${c.source.type === 'demo' ? 'checked' : ''}>
-            <span><b>${esc(t('s.g.demo'))}</b><span class="s-hint">${esc(t('s.g.demoHint'))}</span></span></label>
-        </div>
-        ${c.source.type === 'owa' ? `<div class="s-status" id="gConn"><fluent-spinner size="tiny"></fluent-spinner> ${esc(t('s.g.checking'))}</div>` : ''}
-      </div>
-      <div class="s-card">
-        <h4>${esc(t('s.g.weeks'))}</h4>
-        <label class="s-toggle"><input type="checkbox" id="gCalAuto" ${auto ? 'checked' : ''}><span class="s-switch"></span>${esc(t('s.g.same'))}</label>
-        ${auto ? `<p class="s-summary">${esc(t('s.g.summary', { day: weekdayName(cal.weekStartDay), rule: t(`s.rule.${cal.firstWeekOfYear}`), days: workDaysText(cal.workDays) }))}
-            ${c.source.type === 'owa' ? `<button type="button" class="s-link" id="gCalRead">${esc(t('s.g.read'))}</button>` : ''}</p><span class="s-muted" id="gCalMsg"></span>`
-        : `<div class="s-grid s-gap-top">
-            <label class="s-field"><span>${esc(t('s.g.firstDay'))}</span><select id="gWeekStart">${[1, 0, 6, 2, 3, 4, 5].map((d) => `<option value="${d}" ${d === cal.weekStartDay ? 'selected' : ''}>${esc(weekdayName(d))}</option>`).join('')}</select></label>
-            <label class="s-field"><span>${esc(t('s.g.numbering'))}</span><select id="gRule">${RULE_KEYS.map((k) => `<option value="${k}" ${k === cal.firstWeekOfYear ? 'selected' : ''}>${esc(t(`s.rule.${k}`))}</option>`).join('')}</select></label>
-            <div class="s-field"><span>${esc(t('s.g.workDays'))}</span><div class="s-chips">${WEEK_ORDER.map((d) => `<button type="button" class="s-chip" data-wd="${d}" aria-pressed="${!!(cal.workDays & (1 << d))}">${esc(weekdayName(d, 'short'))}</button>`).join('')}</div></div>
-          </div>`}
-      </div>
-      <div class="s-card">
-        <h4>${esc(t('s.g.appearance'))}</h4>
-        <div class="s-grid">
-          <div class="s-field"><span>${esc(t('s.g.language'))}</span>
-            <div class="s-seg" id="gLang">${[['auto', t('s.g.langAuto')], ...LANGS.map((k) => [k, LANG_NAMES[k]])].map(([k, l]) => `<button type="button" data-val="${k}" aria-pressed="${c.ui.lang === k}" ${k !== 'auto' ? `lang="${k}"` : ''}>${esc(l)}</button>`).join('')}</div></div>
-          <div class="s-field"><span>${esc(t('s.g.theme'))}</span>
-            <div class="s-seg" id="gTheme">${['auto', 'light', 'dark'].map((k) => `<button type="button" data-val="${k}" aria-pressed="${c.ui.theme === k}">${esc(t(`theme.${k}`))}</button>`).join('')}</div></div>
-        </div>
-      </div>
-      <div class="s-card">
-        <h4>${esc(t('s.g.support'))}</h4>
-        <p class="s-hint">${esc(t('s.g.supportHint'))}</p>
-        <a id="gSponsor" class="s-sponsor" href="${SPONSOR_URL}" target="_blank" rel="noopener"><span class="heart">♥</span> ${esc(t('s.g.sponsor'))}</a>
-      </div>
-    </div>`;
+    const src = (val, title, hint) => h('label', { class: 's-option' }, h('input', { type: 'radio', name: 'src', value: val, checked: c.source.type === val }),
+      h('span', null, h('b', null, title), h('span', { class: 's-hint' }, hint)));
+    const segBtn = (k, label, pressed, attrs) => h('button', { type: 'button', 'data-val': k, 'aria-pressed': String(pressed), ...attrs }, label);
+    fill(body, h('div', { class: 's-single' },
+      card(null,
+        h('h4', null, t('s.g.data')),
+        h('div', { class: 's-options' }, src('owa', t('s.g.owa'), t('s.g.owaHint')), src('demo', t('s.g.demo'), t('s.g.demoHint'))),
+        c.source.type === 'owa' ? h('div', { class: 's-status', id: 'gConn' }, h('fluent-spinner', { size: 'tiny' }), ` ${t('s.g.checking')}`) : null),
+      card(null,
+        h('h4', null, t('s.g.weeks')),
+        h('label', { class: 's-toggle' }, h('input', { type: 'checkbox', id: 'gCalAuto', checked: auto }), h('span', { class: 's-switch' }), t('s.g.same')),
+        auto ? [
+          h('p', { class: 's-summary' }, `${t('s.g.summary', { day: weekdayName(cal.weekStartDay), rule: t(`s.rule.${cal.firstWeekOfYear}`), days: workDaysText(cal.workDays) })} `,
+            c.source.type === 'owa' ? h('button', { type: 'button', class: 's-link', id: 'gCalRead' }, t('s.g.read')) : null),
+          h('span', { class: 's-muted', id: 'gCalMsg' }),
+        ] : h('div', { class: 's-grid s-gap-top' },
+          field(t('s.g.firstDay'), h('select', { id: 'gWeekStart' }, [1, 0, 6, 2, 3, 4, 5].map((d) => opt(d, weekdayName(d), d === cal.weekStartDay)))),
+          field(t('s.g.numbering'), h('select', { id: 'gRule' }, RULE_KEYS.map((k) => opt(k, t(`s.rule.${k}`), k === cal.firstWeekOfYear)))),
+          h('div', { class: 's-field' }, h('span', null, t('s.g.workDays')), h('div', { class: 's-chips' }, WEEK_ORDER.map((d) => h('button', {
+            type: 'button', class: 's-chip', 'data-wd': d, 'aria-pressed': String(!!(cal.workDays & (1 << d))),
+          }, weekdayName(d, 'short'))))))),
+      card(null,
+        h('h4', null, t('s.g.appearance')),
+        h('div', { class: 's-grid' },
+          h('div', { class: 's-field' }, h('span', null, t('s.g.language')),
+            h('div', { class: 's-seg', id: 'gLang' }, [['auto', t('s.g.langAuto')], ...LANGS.map((k) => [k, LANG_NAMES[k]])]
+              .map(([k, l]) => segBtn(k, l, c.ui.lang === k, { lang: k !== 'auto' ? k : null })))),
+          h('div', { class: 's-field' }, h('span', null, t('s.g.theme')),
+            h('div', { class: 's-seg', id: 'gTheme' }, ['auto', 'light', 'dark'].map((k) => segBtn(k, t(`theme.${k}`), c.ui.theme === k)))))),
+      card(null,
+        h('h4', null, t('s.g.support')),
+        h('p', { class: 's-hint' }, t('s.g.supportHint')),
+        h('a', { id: 'gSponsor', class: 's-sponsor', href: SPONSOR_URL, target: '_blank', rel: 'noopener' }, h('span', { class: 'heart' }, '♥'), ` ${t('s.g.sponsor')}`))));
     wireGeneral();
     if (c.source.type === 'owa') checkConnection();
   }
@@ -624,9 +611,9 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
     if (!el) return;
     try {
       const r = await send({ type: 'owaStatus' });
-      if (!r.tab) { el.className = 's-status err'; el.innerHTML = `${icons.warning} ${esc(r.error || t('s.g.noTab'))}`; return; }
-      if (!r.hasAuth) { el.className = 's-status err'; el.innerHTML = `${icons.warning} ${esc(t('s.g.notReady'))}`; return; }
-      el.className = 's-status ok'; el.innerHTML = `${icons.check} ${esc(t('s.g.connected'))}`;
+      if (!r.tab) { el.className = 's-status err'; fill(el, icons.warning(), ` ${r.error || t('s.g.noTab')}`); return; }
+      if (!r.hasAuth) { el.className = 's-status err'; fill(el, icons.warning(), ` ${t('s.g.notReady')}`); return; }
+      el.className = 's-status ok'; fill(el, icons.check(), ` ${t('s.g.connected')}`);
     } catch (e) { el.className = 's-status err'; el.textContent = e.message; }
   }
 
@@ -681,27 +668,15 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
   // =========================================================================
   function renderBackup() {
     const c = cfg();
-    body.innerHTML = `<div class="s-single">
-      <div class="s-card">
-        <h4>${esc(t('s.b.share'))}</h4>
-        <p class="s-hint">${esc(t('s.b.hint'))}</p>
-        <div class="s-row">
-          <fluent-button id="bExport"><span slot="start" class="ic">${icons.download}</span>${esc(t('s.b.export'))}</fluent-button>
-          <label class="s-filebtn"><span class="ic">${icons.upload}</span>${esc(t('s.b.import'))}<input id="bImport" type="file" accept="application/json,.json"></label>
-        </div>
-        <p class="s-muted">${esc(t('s.b.counts', { t: c.groups.length, p: c.persons.length, v: c.profiles.length }))}</p>
-      </div>
-      <div class="s-card">
-        <h4>${esc(t('s.b.clearTitle'))}</h4>
-        <p class="s-hint">${esc(t('s.b.clearHint'))}</p>
-        <fluent-button id="bClear" class="danger">${esc(t('s.b.clear'))}</fluent-button>
-      </div>
-      <div class="s-card">
-        <h4>${esc(t('s.b.over'))}</h4>
-        <p class="s-hint">${esc(t('s.b.overHint'))}</p>
-        <fluent-button id="bReset" class="danger">${esc(t('s.b.reset'))}</fluent-button>
-      </div>
-    </div>`;
+    const section = (title, hint, ...rest) => card(null, h('h4', null, title), h('p', { class: 's-hint' }, hint), ...rest);
+    fill(body, h('div', { class: 's-single' },
+      section(t('s.b.share'), t('s.b.hint'),
+        h('div', { class: 's-row' },
+          btn({ id: 'bExport' }, ic('download', 'start'), t('s.b.export')),
+          h('label', { class: 's-filebtn' }, ic('upload'), t('s.b.import'), h('input', { id: 'bImport', type: 'file', accept: 'application/json,.json' }))),
+        h('p', { class: 's-muted' }, t('s.b.counts', { t: c.groups.length, p: c.persons.length, v: c.profiles.length }))),
+      section(t('s.b.clearTitle'), t('s.b.clearHint'), btn({ id: 'bClear', class: 'danger' }, t('s.b.clear'))),
+      section(t('s.b.over'), t('s.b.overHint'), btn({ id: 'bReset', class: 'danger' }, t('s.b.reset')))));
     root.querySelector('#bExport').addEventListener('click', () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(cfg(), null, 2)], { type: 'application/json' }));

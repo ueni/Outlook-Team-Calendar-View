@@ -1,5 +1,10 @@
 // Small inline icon set in the spirit of Fluent System Icons (20px, 1.5 stroke).
-const svg = (d, extra = '') => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+// Each icon is a function that builds a new <svg> element (DOM calls, no HTML parsing) from the shapes below.
+import { s } from './dom.js';
+
+const attrs = (str) => Object.fromEntries([...str.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]));
+const svg = (d, extra = '') => () => s('svg', attrs(`viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}`),
+  [...d.matchAll(/<(\w+) ([^>]*)\/>/g)].map(([, tag, a]) => s(tag, attrs(a))));
 export const icons = {
   chevronLeft: svg('<path d="M12.5 4.5 7 10l5.5 5.5"/>'),
   chevronRight: svg('<path d="M7.5 4.5 13 10l-5.5 5.5"/>'),
