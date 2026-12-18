@@ -207,6 +207,11 @@ Team Calendar View is free and open source. If it saves you time, you can suppor
 **[GitHub Sponsors](https://github.com/sponsors/ueni)**, once or monthly. The link is also in the toolbar popup
 (**♥ Support the project**) and in **Settings → General**. It only opens the GitHub page; the extension itself sends nothing.
 
+After about four weeks of regular use the team view asks once, in a small line above the chart, whether you would
+like to support the project. **No thanks** (or a click on the sponsor button) hides it for good; if you ignore it,
+it disappears by itself after three days. After an update the toolbar icon shows a small **new** badge, and the
+popup links to the release notes once.
+
 ## Tips & troubleshooting
 
 | Problem | Solution |

@@ -17,6 +17,10 @@
 </p>
 
 <p align="center">
+  Free and open source, built in spare time. If it saves your team time, <a href="https://github.com/sponsors/ueni"><b>♥ sponsor it on GitHub</b></a>.
+</p>
+
+<p align="center">
   <img src="doc/images/main-view.png" alt="Team calendar: three teams, three months, absences as bars, staffing heat strip and coloured milestones per team">
 </p>
 
@@ -147,6 +151,12 @@ when planning holidays and releases, you can support its development:
 - ♥ **[Sponsor on GitHub](https://github.com/sponsors/ueni)**, once or monthly (also linked in the extension: toolbar popup and Settings → General)
 - ⭐ **Star the repository**, so more people find it
 - 🐞 **[Report bugs or suggest ideas](https://github.com/ueni/Outlook-Team-Calendar-View/issues)**
+
+### Using it in your company?
+
+If your team plans holidays and releases with Team Calendar View, please consider a **company sponsorship**
+on [GitHub Sponsors](https://github.com/sponsors/ueni). It keeps the extension maintained as Outlook changes,
+and company sponsors get their logo listed here. GitHub Sponsors can issue invoices for your accounting.
 
 Thank you!
 

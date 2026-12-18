@@ -2,6 +2,8 @@ import '../vendor/fluent.js';
 import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
 import { initSettings } from './settings.js';
+import { SPONSOR_URL } from '../lib/links.js';
+import { SUPPORT_KEY, recordUse, shouldAsk, markAsked, markDone } from '../lib/support.js';
 import { initMilestones, milestoneMarks, milestoneLines, milestoneTip, fmtDay } from './milestones.js';
 import { milestonesIn } from '../lib/milestones.js';
 import { t, setLang, applyI18n, locale } from '../lib/i18n.js';
@@ -672,6 +674,22 @@ const milestones = initMilestones({
   hideTip: () => { $('#tooltip').hidden = true; },
 });
 
+// ---- support prompt: once, only after weeks of real use ------------------------
+async function supportPrompt() {
+  const box = $('#ask');
+  let s = recordUse((await chrome.storage.local.get(SUPPORT_KEY))[SUPPORT_KEY]);
+  const save = () => chrome.storage.local.set({ [SUPPORT_KEY]: s });
+  if (shouldAsk(s)) {
+    s = markAsked(s);
+    $('#askSponsor').href = SPONSOR_URL;
+    box.hidden = false;
+    const answer = (how) => { s = markDone(s, how); box.hidden = true; save(); };
+    $('#askSponsor').addEventListener('click', () => answer('sponsor'));
+    $('#askNo').addEventListener('click', () => answer('no'));
+  }
+  await save();
+}
+
 // ---- boot --------------------------------------------------------------------
 async function main() {
   state.config = await loadConfig();
@@ -693,6 +711,7 @@ async function main() {
   window.addEventListener('message', (e) => { if (e.data?.channel === 'teamview-ui' && e.data.op === 'showSettings') settings.open(); });
   if (new URLSearchParams(location.search).get('settings')) settings.open();
   await refresh();
+  supportPrompt().catch(() => {});
   if (await syncOutlookCalendar()) refresh();
 }
 

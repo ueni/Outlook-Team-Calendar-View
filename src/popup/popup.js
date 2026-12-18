@@ -1,7 +1,8 @@
 import { loadConfig } from '../lib/config.js';
 import { applyTheme } from '../lib/theme.js';
 import { t, setLang, applyI18n } from '../lib/i18n.js';
-import { SPONSOR_URL } from '../lib/links.js';
+import { SPONSOR_URL, REPO_URL } from '../lib/links.js';
+import { WHATS_NEW_KEY } from '../lib/support.js';
 
 const cfg = await loadConfig();
 applyTheme(cfg.ui.theme);
@@ -18,3 +19,14 @@ const open = async (settings) => {
 document.getElementById('open').addEventListener('click', () => open(false));
 document.getElementById('settings').addEventListener('click', () => open(true));
 document.getElementById('sponsor').href = SPONSOR_URL;
+
+// After an update: one "what's new" note (shown once), then the toolbar badge goes away.
+const news = (await chrome.storage.local.get(WHATS_NEW_KEY))[WHATS_NEW_KEY];
+if (news?.version) {
+  document.getElementById('newsTitle').textContent = t('news.title', { v: news.version });
+  document.getElementById('newsLink').href = `${REPO_URL}/releases/tag/v${news.version}`;
+  document.getElementById('newsSponsor').href = SPONSOR_URL;
+  document.getElementById('news').hidden = false;
+  await chrome.storage.local.remove(WHATS_NEW_KEY);
+}
+chrome.action.setBadgeText({ text: '' }).catch(() => {});

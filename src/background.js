@@ -1,5 +1,6 @@
 import { t, setLang } from './lib/i18n.js';
 import { loadConfig } from './lib/config.js';
+import { WHATS_NEW_KEY } from './lib/support.js';
 import { demoAutoReplies, demoEntries } from './providers/demo.js';
 import {
   MAILTIPS_BATCH, buildAvailabilityRequest, buildCalendarFoldersRequest, buildFindPeopleRequest, buildMailTipsRequest,
@@ -183,7 +184,14 @@ async function handle(msg, sender) {
 
 // After install/update, Outlook tabs that are already open still run the old content script,
 // which has lost its connection to the extension. Attach the new one so no page reload is needed.
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
+  const version = chrome.runtime.getManifest().version;
+  if (reason === 'update' && previousVersion && previousVersion !== version) {
+    // "What's new" note in the toolbar popup, flagged with a small badge until the popup is opened.
+    await chrome.storage.local.set({ [WHATS_NEW_KEY]: { version, from: previousVersion } });
+    chrome.action.setBadgeBackgroundColor({ color: '#0f6cbd' }).catch(() => {});
+    chrome.action.setBadgeText({ text: 'new' }).catch(() => {});
+  }
   const tabs = await chrome.tabs.query({ url: OUTLOOK_URLS }).catch(() => []);
   for (const tab of tabs) {
     const target = { tabId: tab.id };

@@ -12,6 +12,10 @@
     button:hover { background: var(--colorNeutralBackground1Hover); }
     button.primary { background: var(--colorBrandBackground); border-color: transparent; color: #fff; }
     button.primary:hover { background: var(--colorBrandBackgroundHover); }
+    .news { padding: 8px 10px; border-radius: var(--borderRadiusMedium, 4px); background: var(--colorNeutralBackground3); color: var(--colorNeutralForeground2); font-size: 12px; }
+    .news[hidden] { display: none; }
+    .news strong { color: var(--colorNeutralForeground1); }
+    .news a { color: var(--colorBrandForegroundLink, var(--colorBrandForeground1)); }
     .sponsor { margin-top: 2px; font-size: 12px; color: var(--colorNeutralForeground3); text-decoration: none; text-align: center; }
     .sponsor:hover { color: var(--colorBrandForegroundLink, var(--colorBrandForeground1)); text-decoration: underline; }
     .sponsor .heart { color: #db61a2; }
@@ -22,6 +26,7 @@
   <main>
     <h1 data-i18n="app.title">Team calendar</h1>
     <p id="info"></p>
+    <div id="news" class="news" hidden><strong id="newsTitle"></strong><br><a id="newsLink" target="_blank" rel="noopener" data-i18n="news.link">What's new</a> · <a id="newsSponsor" target="_blank" rel="noopener" data-i18n="news.sponsor">Support the project ♥</a></div>
     <button id="open" class="primary" type="button" data-i18n="p.open">Open team view</button>
     <button id="settings" type="button" data-i18n="act.settings">Settings</button>
     <a id="sponsor" class="sponsor" target="_blank" rel="noopener"><span class="heart">♥</span> <span data-i18n="sponsor.link">Support the project</span></a>

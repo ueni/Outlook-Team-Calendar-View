@@ -340,6 +340,31 @@ try {
     await page.waitForFunction(() => document.querySelector('#settingsDrawer').hidden);
   });
 
+  await step('support: no prompt at first, asked once after weeks of use, "No thanks" ends it; popup news', async () => {
+    assert.equal(await page.$eval('#ask', (e) => e.hidden), true, 'no prompt on a fresh install');
+    await page.evaluate(() => chrome.storage.local.set({ teamviewSupport: { firstUse: Date.now() - 40 * 86400000, useDays: 12, lastDay: '', asked: 0, askedDay: '', done: '' } }));
+    await page.reload();
+    await page.waitForSelector('#ask:not([hidden])');
+    assert.equal(await page.$eval('#askSponsor', (a) => a.href), 'https://github.com/sponsors/ueni');
+    await page.screenshot({ path: `${OUT}/support-prompt.png` });
+    await page.click('#askNo');
+    assert.equal(await page.$eval('#ask', (e) => e.hidden), true);
+    const st = await page.evaluate(async () => (await chrome.storage.local.get('teamviewSupport')).teamviewSupport);
+    assert.equal(st.done, 'no');
+    await page.reload();
+    await page.waitForSelector('.tv-row');
+    assert.equal(await page.$eval('#ask', (e) => e.hidden), true, 'never again after an answer');
+
+    await page.evaluate(() => chrome.storage.local.set({ teamviewWhatsNew: { version: '9.9.9', from: '0.3.0' } }));
+    await page.goto(`${base}/src/popup/popup.html`);
+    await page.waitForSelector('#news:not([hidden])');
+    assert.match(await page.$eval('#newsLink', (a) => a.href), /\/releases\/tag\/v9\.9\.9$/);
+    await page.screenshot({ path: `${OUT}/popup-news.png` });
+    assert.equal(await page.evaluate(async () => (await chrome.storage.local.get('teamviewWhatsNew')).teamviewWhatsNew), undefined, 'shown once');
+    await page.goto(`${base}/src/teamview/teamview.html`);
+    await page.waitForSelector('.tv-row');
+  });
+
   await step('settings: clear teams (empty start, holiday view), then reset to demo', async () => {
     const cfg = () => page.evaluate(async () => (await chrome.storage.local.get('teamviewConfig')).teamviewConfig);
     const before = await cfg();
