@@ -8,6 +8,7 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test tests/unit/*.test.js",
     "test:e2e": "node tests/e2e/run.mjs",
+    "test:firefox": "node tools/pack.mjs && node tests/e2e/firefox.mjs",
     "icons": "node tools/make-icons.mjs",
     "build:vendor": "node tools/build-vendor.mjs",
     "screenshots": "node tools/screenshots.mjs",
@@ -20,7 +21,8 @@
     "@fluentui/tokens": "^1.0.0-alpha.25",
     "@fluentui/web-components": "^3.2.7",
     "esbuild": "^0.28.2",
-    "puppeteer-core": "^26.2.0"
+    "puppeteer-core": "^26.2.0",
+    "web-ext": "^10.10.0"
   },
   "license": "MIT",
   "author": "Nico Ueberfeldt"

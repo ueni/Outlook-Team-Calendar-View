@@ -140,6 +140,8 @@ body {
 .status-line .range { color: var(--colorNeutralForeground1); font-weight: var(--fontWeightSemibold); font-size: var(--fontSizeBase300); }
 .tv-ask { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 16px 6px; padding: 6px 12px; border-radius: var(--borderRadiusMedium, 4px); background: var(--colorNeutralBackground3); color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase200); }
 .tv-ask[hidden] { display: none; }
+.tv-access { background: var(--colorPaletteYellowBackground1, #fff9db); color: var(--colorNeutralForeground1); }
+.tv-ask-btn { border: 0; font: inherit; cursor: pointer; }
 .tv-ask .heart { color: #db61a2; font-size: 14px; }
 .tv-ask-text { flex: 1 1 260px; }
 .tv-ask-btn { padding: 3px 10px; border-radius: var(--borderRadiusMedium, 4px); background: var(--colorBrandBackground); color: #fff; font-weight: var(--fontWeightSemibold); text-decoration: none; }

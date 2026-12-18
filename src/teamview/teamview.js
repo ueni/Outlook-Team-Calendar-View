@@ -3,6 +3,7 @@ import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
 import { initSettings } from './settings.js';
 import { SPONSOR_URL } from '../lib/links.js';
+import { hasOutlookAccess, requestOutlookAccess } from '../lib/access.js';
 import { SUPPORT_KEY, recordUse, shouldAsk, markAsked, markDone } from '../lib/support.js';
 import { initMilestones, milestoneMarks, milestoneLines, milestoneTip, fmtDay } from './milestones.js';
 import { milestonesIn } from '../lib/milestones.js';
@@ -690,6 +691,16 @@ async function supportPrompt() {
   await save();
 }
 
+// ---- access to Outlook (Firefox lets users switch it off per site) --------------
+async function accessNotice() {
+  const box = $('#access');
+  box.hidden = await hasOutlookAccess();
+  if (box.hidden) return;
+  $('#accessBtn').addEventListener('click', async () => {
+    if (await requestOutlookAccess()) { box.hidden = true; refresh(); }
+  });
+}
+
 // ---- boot --------------------------------------------------------------------
 async function main() {
   state.config = await loadConfig();
@@ -707,9 +718,18 @@ async function main() {
     refresh();
   });
   // Open settings on request: ?settings=1, toolbar popup (runtime message), Outlook overlay (postMessage).
-  chrome.runtime.onMessage.addListener((msg) => { if (msg?.type === 'showSettings' && !document.body.classList.contains('embedded')) settings.open(); });
+  chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if (document.body.classList.contains('embedded')) return false;
+    if (msg?.type === 'showSettings') settings.open();
+    if (msg?.type === 'teamViewTab') { // Firefox has no runtime.getContexts: the background asks the pages
+      chrome.tabs.getCurrent().then((tab) => reply({ tabId: tab?.id }), () => reply(null));
+      return true;
+    }
+    return false;
+  });
   window.addEventListener('message', (e) => { if (e.data?.channel === 'teamview-ui' && e.data.op === 'showSettings') settings.open(); });
   if (new URLSearchParams(location.search).get('settings')) settings.open();
+  await accessNotice().catch(() => {});
   await refresh();
   supportPrompt().catch(() => {});
   if (await syncOutlookCalendar()) refresh();
