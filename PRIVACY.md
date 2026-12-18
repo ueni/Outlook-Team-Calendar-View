@@ -22,6 +22,9 @@ that shows the absences of colleagues as a compact chart inside Outlook on the w
 - Your configuration (teams, people's names and email addresses, saved views, language and theme) is stored **only
   in your browser** (`chrome.storage.local`).
 - Calendar data and automatic replies are kept **in memory only** while the view is open and are not stored.
+- Two small local notes, also only in your browser: the date of first use and on how many days the team view was
+  opened (so the "Support the project" line is shown once, after a few weeks, and never again after you answer),
+  and the version you updated to (for the one-time "What's new" note). They are never sent anywhere.
 - The extension does **not** store your Outlook sign-in. Request headers Outlook itself uses are only held in memory
   inside your Outlook tab and are used solely for requests from that tab to Outlook.
 

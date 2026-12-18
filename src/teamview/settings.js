@@ -2,6 +2,7 @@
 // Sections: Teams (members, directory search, import from Outlook), Views, General, Backup.
 import { applyTheme } from '../lib/theme.js';
 import { icons } from '../lib/icons.js';
+import { SPONSOR_URL } from '../lib/links.js';
 import { calendarKey, clearedConfig, defaultProfile, demoConfig, normalizeCalendar, normalizeConfig, parsePersons, uid } from '../lib/config.js';
 import { STATUSES } from '../lib/engine.js';
 import { t, weekdayName, LANGS } from '../lib/i18n.js';
@@ -607,6 +608,11 @@ export function initSettings({ getConfig, setConfig, onChange, send }) {
           <div class="s-field"><span>${esc(t('s.g.theme'))}</span>
             <div class="s-seg" id="gTheme">${['auto', 'light', 'dark'].map((k) => `<button type="button" data-val="${k}" aria-pressed="${c.ui.theme === k}">${esc(t(`theme.${k}`))}</button>`).join('')}</div></div>
         </div>
+      </div>
+      <div class="s-card">
+        <h4>${esc(t('s.g.support'))}</h4>
+        <p class="s-hint">${esc(t('s.g.supportHint'))}</p>
+        <a id="gSponsor" class="s-sponsor" href="${SPONSOR_URL}" target="_blank" rel="noopener"><span class="heart">♥</span> ${esc(t('s.g.sponsor'))}</a>
       </div>
     </div>`;
     wireGeneral();

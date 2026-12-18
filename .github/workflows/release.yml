@@ -93,3 +93,9 @@ jobs:
 
             Updating: replace the folder's contents with the new version and click ↻ on the extension.
             See the [user guide](https://github.com/${{ github.repository }}/blob/${{ env.TAG }}/doc/user-guide.md).
+
+            ## ♥ Support the project
+
+            Team Calendar View is free and open source, built in spare time. If it saves you or your team time,
+            please consider [sponsoring it on GitHub](https://github.com/sponsors/${{ github.repository_owner }}),
+            once or monthly. Using it in your company? A company sponsorship puts your logo in the README.

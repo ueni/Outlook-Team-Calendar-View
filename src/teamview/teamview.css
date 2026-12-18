@@ -138,6 +138,14 @@ body {
 
 .status-line { padding: 6px 16px; color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase200); min-height: 30px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .status-line .range { color: var(--colorNeutralForeground1); font-weight: var(--fontWeightSemibold); font-size: var(--fontSizeBase300); }
+.tv-ask { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 16px 6px; padding: 6px 12px; border-radius: var(--borderRadiusMedium, 4px); background: var(--colorNeutralBackground3); color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase200); }
+.tv-ask[hidden] { display: none; }
+.tv-ask .heart { color: #db61a2; font-size: 14px; }
+.tv-ask-text { flex: 1 1 260px; }
+.tv-ask-btn { padding: 3px 10px; border-radius: var(--borderRadiusMedium, 4px); background: var(--colorBrandBackground); color: #fff; font-weight: var(--fontWeightSemibold); text-decoration: none; }
+.tv-ask-btn:hover { background: var(--colorBrandBackgroundHover); }
+.tv-ask-no { border: 0; background: none; padding: 3px 6px; font: inherit; color: var(--colorNeutralForeground3); cursor: pointer; }
+.tv-ask-no:hover { color: var(--colorNeutralForeground1); text-decoration: underline; }
 .status-line .err { color: var(--colorPaletteRedForeground1, var(--critical)); }
 
 /* ---- chart ------------------------------------------------------------------- */
