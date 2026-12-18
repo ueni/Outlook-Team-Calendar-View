@@ -105,6 +105,18 @@ async function resolvePeople(names, senderTab) {
   return out;
 }
 
+/** Tab id of an open team view tab (not the Outlook overlay), or null. Needs no "tabs" permission. */
+async function teamViewTabId(url) {
+  if (chrome.runtime.getContexts) { // Chrome/Edge
+    const ctx = (await chrome.runtime.getContexts({ contextTypes: ['TAB'] }))
+      .find((c) => c.documentUrl?.startsWith(url) && !c.documentUrl.includes('embedded=1') && c.tabId >= 0);
+    return ctx ? ctx.tabId : null;
+  }
+  // Firefox: ask the open team view pages; a standalone one answers with its tab id.
+  const r = await chrome.runtime.sendMessage({ type: 'teamViewTab' }).catch(() => null);
+  return Number.isInteger(r?.tabId) ? r.tabId : null;
+}
+
 /**
  * Show the team view without opening new tabs when possible:
  * 1) Outlook tab open -> focus it and open the in-page overlay,
@@ -125,10 +137,8 @@ async function openTeamView(settings) {
     } catch { /* content script not ready (tab not reloaded) - fall through */ }
   }
   const url = chrome.runtime.getURL(TEAMVIEW);
-  // getContexts needs no "tabs" permission; skip the overlay iframe (embedded=1).
-  const ctx = (await chrome.runtime.getContexts({ contextTypes: ['TAB'] }))
-    .find((c) => c.documentUrl?.startsWith(url) && !c.documentUrl.includes('embedded=1') && c.tabId >= 0);
-  const existing = ctx && await chrome.tabs.get(ctx.tabId).catch(() => null);
+  const tabId = await teamViewTabId(url);
+  const existing = tabId != null && await chrome.tabs.get(tabId).catch(() => null);
   if (existing) {
     await focus(existing);
     if (settings) chrome.runtime.sendMessage({ type: 'showSettings' }).catch(() => {});
@@ -205,7 +215,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (['owaBridge', 'showSettings', 'openOverlay', 'scrapeCalendarPane'].includes(msg?.type)) return false; // meant for pages/content scripts
+  if (['owaBridge', 'showSettings', 'openOverlay', 'scrapeCalendarPane', 'teamViewTab'].includes(msg?.type)) return false; // meant for pages/content scripts
   handle(msg, sender).then(
     (result) => sendResponse({ ok: true, result }),
     (err) => sendResponse({ ok: false, error: String(err?.message || err) }),

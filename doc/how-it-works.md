@@ -2,7 +2,8 @@
 
 <img src="images/logo.png" width="72" align="right" alt="">
 
-Outlook Team Calendar View is a Manifest V3 browser extension for Microsoft Edge, Google Chrome and Chromium (116+).
+Outlook Team Calendar View is a Manifest V3 browser extension for Microsoft Edge, Google Chrome and Chromium (116+)
+and Mozilla Firefox (140+). Both packages are built from the same source; see [Firefox](#firefox) below.
 It needs **no Entra ID / Azure app registration** and no admin consent. Instead it uses Outlook on the web the way
 Outlook itself does: from inside your signed-in Outlook tab.
 
@@ -81,5 +82,28 @@ time the view opens.
 `openTeamView` in the background script:
 
 1. If an Outlook tab exists, focus it and show the overlay (with settings, if requested).
-2. Otherwise focus an existing team-view tab, found via `chrome.runtime.getContexts`, so no `tabs` permission is needed.
+2. Otherwise focus an existing team-view tab, found via `chrome.runtime.getContexts` (Firefox: the open team-view pages
+   answer a `teamViewTab` message), so no `tabs` permission is needed.
 3. Only if neither exists, open a new tab.
+
+## Firefox
+
+`npm run pack` builds two zips from the same files. The Firefox one gets its manifest from
+[`tools/firefox-manifest.mjs`](../tools/firefox-manifest.mjs):
+
+| Chrome / Edge | Firefox |
+|---|---|
+| `background.service_worker` (module) | `background.scripts` (module): Firefox has no extension service workers |
+| `options_page` | `options_ui` with `open_in_tab` |
+| `minimum_chrome_version: 116` | `browser_specific_settings.gecko`: id `outlook-team-calendar-view@ueni`, `strict_min_version: 140.0` |
+| – | `data_collection_permissions: none`: nothing is sent to the author or third parties |
+
+The code is the same: Firefox accepts the `chrome.*` namespace. Two differences are handled at runtime:
+
+- **No `runtime.getContexts`:** the background asks open team-view pages for their tab id instead.
+- **Site access can be switched off** by the user in Firefox. The team view and the popup then show
+  **Allow access to Outlook**, which requests the host permissions again (`src/lib/access.js`).
+
+Tests: `npm run test:firefox` installs the Firefox zip as a temporary add-on through geckodriver and checks popup, team
+view, settings, the background script and tab reuse. `npx web-ext lint -s <unpacked folder>` runs Mozilla's add-on
+linter.

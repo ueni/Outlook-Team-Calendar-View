@@ -3,6 +3,7 @@ import { applyTheme } from '../lib/theme.js';
 import { t, setLang, applyI18n } from '../lib/i18n.js';
 import { SPONSOR_URL, REPO_URL } from '../lib/links.js';
 import { WHATS_NEW_KEY } from '../lib/support.js';
+import { hasOutlookAccess, requestOutlookAccess } from '../lib/access.js';
 
 const cfg = await loadConfig();
 applyTheme(cfg.ui.theme);
@@ -19,6 +20,15 @@ const open = async (settings) => {
 document.getElementById('open').addEventListener('click', () => open(false));
 document.getElementById('settings').addEventListener('click', () => open(true));
 document.getElementById('sponsor').href = SPONSOR_URL;
+
+if (!(await hasOutlookAccess())) {
+  document.getElementById('access').hidden = false;
+  document.getElementById('accessBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    // Firefox closes the popup while its permission prompt is open; the grant still applies.
+    requestOutlookAccess().then((ok) => { if (ok) document.getElementById('access').hidden = true; });
+  });
+}
 
 // After an update: one "what's new" note (shown once), then the toolbar badge goes away.
 const news = (await chrome.storage.local.get(WHATS_NEW_KEY))[WHATS_NEW_KEY];

@@ -2,7 +2,7 @@
 
 *Last updated: December 18, 2026*
 
-Outlook Team Calendar View ("the extension") is a browser extension for Microsoft Edge, Google Chrome and Chromium
+Outlook Team Calendar View ("the extension") is a browser extension for Microsoft Edge, Google Chrome, Chromium and Mozilla Firefox
 that shows the absences of colleagues as a compact chart inside Outlook on the web.
 
 ## What the extension accesses

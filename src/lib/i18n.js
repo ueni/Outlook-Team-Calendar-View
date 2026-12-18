@@ -272,6 +272,9 @@ const en = {
   'ask.text': 'Does Team Calendar View save you time? It is free and built in spare time – a small sponsorship keeps it going.',
   'ask.sponsor': 'Sponsor on GitHub',
   'ask.no': 'No thanks',
+  'access.text': 'The extension may not access Outlook on the web in this browser, so it cannot load calendars or show its button in Outlook.',
+  'access.short': 'No access to Outlook on the web.',
+  'access.btn': 'Allow access to Outlook',
 
   'demo.holidays': 'Holidays / absences',
   'demo.all': 'All availability',
@@ -549,6 +552,9 @@ const de = {
   'ask.text': 'Spart Ihnen Team Calendar View Zeit? Es ist kostenlos und entsteht in der Freizeit – ein kleines Sponsoring hält es am Leben.',
   'ask.sponsor': 'Auf GitHub sponsern',
   'ask.no': 'Nein danke',
+  'access.text': 'Die Erweiterung darf in diesem Browser nicht auf Outlook im Web zugreifen und kann deshalb keine Kalender laden und ihre Schaltfläche in Outlook nicht anzeigen.',
+  'access.short': 'Kein Zugriff auf Outlook im Web.',
+  'access.btn': 'Zugriff auf Outlook erlauben',
 
   'demo.holidays': 'Urlaub / Abwesenheiten',
   'demo.all': 'Gesamte Verfügbarkeit',
