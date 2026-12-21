@@ -20,6 +20,8 @@
   <a href="https://microsoftedge.microsoft.com/addons/detail/goefkjgcmblnhfochcklembodbgnhemj"><img alt="Get it from Microsoft Edge Add-ons" src="https://img.shields.io/badge/Microsoft%20Edge%20Add--ons-Get%20it%20free-0f6cbd?style=for-the-badge&logo=microsoftedge&logoColor=white"></a>
   &nbsp;
   <a href="https://chromewebstore.google.com/detail/knhblonhognmmpfjdkaphpainkbannek"><img alt="Available in the Chrome Web Store" src="https://img.shields.io/badge/Chrome%20Web%20Store-Add%20to%20Chrome-4285f4?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  &nbsp;
+  <a href="https://addons.mozilla.org/firefox/addon/outlook-team-calendar-view/"><img alt="Get the add-on for Firefox" src="https://img.shields.io/badge/Firefox%20Add--ons-Get%20the%20add--on-ff7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -79,7 +81,7 @@ Install it from your browser's store. Updates then arrive automatically.
 |---|---|
 | **Microsoft Edge** | **[Get it from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/goefkjgcmblnhfochcklembodbgnhemj)** |
 | **Google Chrome**, Chromium, Brave, Vivaldi | **[Add to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/knhblonhognmmpfjdkaphpainkbannek)** |
-| **Mozilla Firefox** 140+ | Coming to Firefox Add-ons. Until then: `…-firefox.zip` from the [latest release](https://github.com/ueni/Outlook-Team-Calendar-View/releases/latest), loaded via `about:debugging` → *Load Temporary Add-on* |
+| **Mozilla Firefox** 140+ | **[Get the add-on from Firefox Add-ons](https://addons.mozilla.org/firefox/addon/outlook-team-calendar-view/)** |
 
 Then open [Outlook on the web](https://outlook.office.com/calendar), sign in, and **reload the tab once**.
 
@@ -170,7 +172,7 @@ Outlook Team Calendar View is free and open source, and it is built in spare tim
 when planning holidays and releases, you can support its development:
 
 - ♥ **[Sponsor on GitHub](https://github.com/sponsors/ueni)**, once or monthly (also linked in the extension: toolbar popup and Settings → General)
-- ★ **Leave a rating** in the [Edge Add-ons store](https://microsoftedge.microsoft.com/addons/detail/goefkjgcmblnhfochcklembodbgnhemj) or the [Chrome Web Store](https://chromewebstore.google.com/detail/knhblonhognmmpfjdkaphpainkbannek): good ratings are how colleagues find it
+- ★ **Leave a rating** in the [Edge Add-ons store](https://microsoftedge.microsoft.com/addons/detail/goefkjgcmblnhfochcklembodbgnhemj), the [Chrome Web Store](https://chromewebstore.google.com/detail/knhblonhognmmpfjdkaphpainkbannek) or [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/outlook-team-calendar-view/): good ratings are how colleagues find it
 - ⭐ **Star the repository**, so more people find it
 - 🐞 **[Report bugs or suggest ideas](https://github.com/ueni/Outlook-Team-Calendar-View/issues)**
 
